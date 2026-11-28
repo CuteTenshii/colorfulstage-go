@@ -1,0 +1,135 @@
+# Project SEKAI: Colorful Stage! (EN) game API endpoints
+
+Endpoints of the EN game API for the 6.1.5 build described in [pjsk-api.md](pjsk-api.md). Every request uses the encrypted [transport](pjsk-api.md#transport) and the [request headers](pjsk-api.md#request-headers) documented there. Unverified claims are marked **Unverified** where they appear.
+
+Paths are relative to the game-API host. There is no username or password: an account is a `userId` plus a server-issued `credential` secret, and the server mints both when an account registers through the API.
+
+## Register an account
+
+`POST user`. Unauthenticated, once per account.
+
+Request (`UserAPIRequest`):
+
+| Field | Value |
+|---|---|
+| `platform` | `"iOS"` exactly. `"ios"` is rejected with an empty-body `400` |
+| `deviceModel` | for example `iPhone18,3`, matching `X-DeviceModel` |
+| `operatingSystem` | for example `iOS 27.2`, matching `X-OperatingSystem` |
+
+Response (`UserAPIResponse`):
+
+| Field | Type | Note |
+|---|---|---|
+| `userRegistration` | object | holds `userId`, `signature`, and an echo of the platform and device |
+| `credential` | string | a JWT wrapping `{credential, userId}`; decode its payload for the raw credential |
+| `helpShiftGlDigest` | string | |
+| `updatedResources` | SuiteUser | the full initial account snapshot (several MB) |
+
+The client stores `{userId, credential, deviceId}` locally as a `UserAuth` record. That triple *is* the account, and every later sign-in uses it.
+
+Registration is the only unauthenticated way to get an account, and it still needs the encrypted transport and valid app version and hash. The alternative is an account that has already been played: its `userId` and `credential` can be read from the device's local save. A separate inherit/transfer-code flow moves accounts between devices; it is for recovery, not first sign-in.
+
+## Authenticate a session
+
+`PUT user/{userId}/auth`. **Verified** by decrypting a real client auth request.
+
+Request (`UserAuthRequest`):
+
+| Field | Value |
+|---|---|
+| `credential` | an HS256 JWT built from the raw credential (see below), **not** the raw credential |
+| `deviceId` | the install id (a GUID) |
+| `authTriggerType` | `"normal"` |
+
+The `credential` JWT has the header `{"typ":"JWT","alg":"HS256"}` (verbatim, in that key order) and the payload `{"credential":"<raw-guid>","userId":"<id>"}`, signed with HMAC-SHA256. The signing key is a 65-character string literal shipped in the client:
+
+```
+DiP69EEp2O73eNY6kh8em1JzOcouhg3l4uQy7n8T5cQ52RVPb1IgzN1sjnM3J37E
+```
+
+It was recovered by brute-forcing every metadata string literal against the signature of a captured JWT. Binary Ninja's auto-analysis maps the method RVAs onto neighbouring MessagePack formatters, so a known-key attack was the way in. The library's `credentialJWT` implements this and reproduces the captured token.
+
+Response (`UserAuthResponse`):
+
+| Field | Type | Note |
+|---|---|---|
+| `sessionToken` | string | the first token for `X-Session-Token`; each response replaces it (see below) |
+| `appVersion` | string | |
+| `assetVersion` | string | current value, for `X-Asset-Version` |
+| `dataVersion` | string | current value, for `X-Data-Version` |
+| `assetHash` | string | |
+| `multiPlayVersion` | string | |
+| `appVersionStatus` | string | |
+| `suiteMasterSplitPath` | string[] | master-data bundle paths |
+| `userBanInfo` | object | present if the account is banned |
+| `segaAccountUuid` | string | linked SEGA account, if any |
+
+The session token rotates. Every authenticated response carries a new token in its `X-Session-Token` header, and the next request must send that one: a request with an older token is answered with `403`. Rotated tokens are HS256 JWTs whose payload is `{"sessionToken":"<guid>","userId":"<id>"}`.
+
+**Unverified:** how long a session token lives when it is not used. The library reuses a session for at most 30 minutes, and signs in again once when a call returns `401` or `403`.
+
+## View a player's profile
+
+`GET user/{selfId}/{targetId}/profile`. Authenticated.
+
+`{selfId}` is the signed-in account and `{targetId}` is the player being viewed. The one-argument form, `GET user/{id}/profile`, returns `500` here.
+
+The response is the public profile snapshot. Confirmed top-level keys include:
+
+| Field | Holds |
+|---|---|
+| `user` | `userId`, `name`, `rank` |
+| `userProfile` | bio (`word`), `twitterId`, `profileImageType` (`leader` or a character image) |
+| `totalPower` | team power breakdown; `totalPower` is the headline sum |
+| `userDeck` | the shown deck (leader card, support members) |
+| `userProfileHonors` / `userHonors` / `userBondsHonors` | equipped and owned honors |
+| `userCards`, `userCharacters`, `userMusicDifficultyClearCount`, `userStoryFavorites`, `userConfig` | collection, progress, and display settings |
+
+This response has **no** `userGamedata` key: the name and rank live under `user`.
+
+## Server status
+
+`GET system`. No account and no session: send no `X-Session-Token` and no asset or data versions. `X-Install-Id` is optional.
+
+The response (`SystemResponse`) gives the server's maintenance state and every app build the server knows. The fields below are the ones the library decodes:
+
+| Field | Type | Note |
+|---|---|---|
+| `appVersions` | AppVersion[] | one entry per known app build, described below |
+| `maintenanceStatus` | string | `maintenance_out` when the servers are up |
+| `profile` | string | server environment, for example `production` |
+| `serverDate` | int64 | server clock, epoch milliseconds |
+| `timezone` | string | |
+
+Each `appVersions` entry:
+
+| Field | Type | Note |
+|---|---|---|
+| `appVersion` | string | the app version, as sent in `X-App-Version` |
+| `appVersionStatus` | string | `available`, or `not_available` when that build is forced to update |
+| `assetVersion` | string | the asset set that build loads |
+| `multiPlayVersion` | string | |
+| `systemProfile` | string | environment for that build, for example `production` |
+
+This gives each app build's asset version without signing in. The library decodes no data version from it, so that still comes from the auth response.
+
+## In-game notices
+
+`GET information`. No account and no session, like `GET system`.
+
+The response (`InformationResponse`) has a single field, `informations`: every notice the server lists, including expired ones and ones scheduled to start later. Filter on `startAt` and `endAt` to get the notices live right now. The fields below are the ones the library decodes for each notice:
+
+| Field | Type | Note |
+|---|---|---|
+| `id` | int | |
+| `seq` | int | |
+| `displayOrder` | int | |
+| `title` | string | |
+| `path` | string | the notice page; relative to the game's web host when `browseType` is `internal` |
+| `informationType` | string | `normal`, `bug`, or `content` |
+| `informationTag` | string | category, for example `information`, `gacha`, `music`, `event` |
+| `browseType` | string | `internal` or `external` |
+| `platform` | string | `all`, or one platform such as `iOS` |
+| `startAt` | int64 | epoch milliseconds; can be in the future |
+| `endAt` | int64 | epoch milliseconds |
+| `bannerAssetbundleName` | string | omitted for notices without a banner |

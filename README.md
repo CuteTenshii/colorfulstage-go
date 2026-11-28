@@ -1,0 +1,96 @@
+# colorfulstage-go
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/CuteTenshii/colorfulstage-go.svg)](https://pkg.go.dev/github.com/CuteTenshii/colorfulstage-go)
+
+An unofficial Go client for Project SEKAI: Colorful Stage! (EN), reverse-engineered from the iOS app. It reads other players' public profiles through the game's private API, signing in with a game account you register.
+
+> [!WARNING]
+> Unofficial, and not affiliated with or endorsed by SEGA, Colorful Palette, or Crypton Future Media. It breaks the game's terms of service and can get the account banned, so use a throwaway account and run it deliberately.
+
+## Install
+
+```sh
+go get github.com/CuteTenshii/colorfulstage-go
+```
+
+Needs Go 1.26.
+
+## Usage
+
+```go
+client := colorfulstage.New(colorfulstage.Config{
+	Credential: os.Getenv("PJSK_CREDENTIAL"),
+	DeviceID:   os.Getenv("PJSK_DEVICE_ID"),
+}, nil)
+
+profile, err := client.GetProfile(ctx, "820652151939538950")
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(profile.User.Name, profile.TotalPower.TotalPower)
+```
+
+The client exposes:
+
+- `GetProfile(ctx, userID)` reads another player's public profile, in the game's own shape (`UserProfileResponse`, see [`models.go`](models.go)): identity and bio, the full team-power breakdown, the shown deck, owned cards, character ranks, honors, and play stats.
+- `GetSystem(ctx)` and `GetInformation(ctx)` read server status and in-game news, no account needed. See [Server status and news](#server-status-and-news).
+- `Register(ctx)` provisions an account and returns its credential. See [Getting an account](#getting-an-account).
+- `Call(ctx, method, path, body, out)` reaches any endpoint that has no typed method. See [Other endpoints](#other-endpoints).
+
+There is no login step. The client authenticates itself on the first call that needs it, using your credential, and caches the session (in your `SessionStore` if you pass one, otherwise in memory). It re-authenticates on its own when the session expires.
+
+### Getting an account
+
+You need credentials for a game account. Register one on SEGA's servers:
+
+```sh
+go run github.com/CuteTenshii/colorfulstage-go/cmd/create-account
+```
+
+It prints `PJSK_CREDENTIAL` and `PJSK_DEVICE_ID`. The credential is a JWT that carries the account's user id, so there is no separate id to configure.
+
+### Sharing a session
+
+Passing `nil` as the store caches the sign-in in memory. To reuse one sign-in across processes, implement `SessionStore` (`Get`, `Set`, `Clear`) over Redis or anything else and pass it to `New`:
+
+```go
+client := colorfulstage.New(cfg, myRedisStore{})
+```
+
+### Server status and news
+
+`GetSystem` and `GetInformation` need no account and never sign in, so they work on a client built with an empty `Config`:
+
+```go
+public := colorfulstage.New(colorfulstage.Config{}, nil)
+
+sys, err := public.GetSystem(ctx)       // maintenance state, every app build and its asset version
+news, err := public.GetInformation(ctx) // every in-game notice, including expired and scheduled ones
+```
+
+### Other endpoints
+
+For endpoints without a typed method, `Call` sends an authenticated, MessagePack-encoded request to any path and decodes the response:
+
+```go
+var out any
+err := client.Call(ctx, "GET", "path/to/endpoint", nil, &out)
+```
+
+`cmd/fetch` is a shell wrapper over it that prints the decoded body as JSON:
+
+```sh
+go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint"
+```
+
+## Errors
+
+`GetProfile`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+
+## The build it targets
+
+The client is pinned to one App Store build (EN v6.1.5): app version, hash, crypto key and IV, Unity version, and a spoofed device, all constants in `client.go`. When the game updates and that build stops being accepted, bump them from a fresh IPA. The asset and data versions are not pinned. The client learns them from the sign-in.
+
+## License
+
+[MIT](LICENSE).
