@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - ineffassign
+    - unused
+    - bodyclose
+    - misspell
+    - makezero
+    - usestdlibvars
+    - prealloc
+    - gosec
+    - gocritic
+    - lll
+  settings:
+    gosec:
+      excludes:
+        - G104  # unhandled errors (covered by errcheck)
+        - G304  # file path from variable (too broad)
+        - G306  # file permissions (too broad)
+    gocritic:
+      disabled-checks:
+        - ifElseChain
+    lll:
+      line-length: 120
+      tab-width: 1
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
