@@ -119,6 +119,46 @@ The response (`PresentHistoryResponse`) has a single field, `userPresentHistorie
 
 The client's own `UserPresentHistoryData` class has no `expiredAt`, but every sampled entry carried one. It is not the present's own expiry: a coin present with no `expiredAt` in the box got one 30 days after `receivedAt` once claimed. **Unverified:** that it marks when the entry leaves the history. The library keeps it a pointer, as in the present box.
 
+## Claim presents
+
+`POST user/{selfId}/present`. Authenticated. **Verified** by decrypting a real client request and its response, a claim of three presents, and by live calls on a throwaway account.
+
+Claims presents from the account's present box. `{selfId}` must be the signed-in account: another player's id is answered with `403`. The captured client call claimed three presents at once.
+
+Request (`claimPresentsRequest`):
+
+| Field | Value |
+|---|---|
+| `presentIds` | the `presentId` of each present to claim, as listed in `userPresents` |
+
+The response (`ClaimPresentsResponse`) has two fields:
+
+| Field | Type | Holds |
+|---|---|---|
+| `receivedUserPresents` | array | the claimed presents, with the [present history](#present-history) entry fields |
+| `updatedResources` | object | the account state: the 14 [partial-read](#partial-reads) base keys, plus whatever the claim changed |
+
+The changed keys seen, beyond the [home refresh](#home-refresh) ones: `userGamedata` and `userHonorMissions` (`collect_coin_total` among the types) after a coin claim, and these three after a claim of jewels and a material:
+
+| Field | Type | Holds |
+|---|---|---|
+| `userChargedCurrency` | object | the crystal balance: `free`, `paid`, `paidUnitPrices` (empty when sampled) |
+| `userMaterials` | array | `materialId`, `quantity`: 18 entries, though the claim held one material |
+| `userBeginnerMissionV2s` | array | `beginnerMissionV2Id`, `progress`, `isNewAchieved` (false on every sampled entry) |
+
+`userPresents` is the whole box left after the claim. All three entries received in one claim shared one `seq` and one `receivedAt`. Each received entry's `expiredAt` is `receivedAt` plus 30 days, as in the present history, even for a present that never expired in the box.
+
+Failures, observed live:
+
+| Request | Answer |
+|---|---|
+| `presentIds` empty | `200`: nothing received, and only the 14 base keys. The library refuses an empty claim before sending it anyway |
+| `presentIds` missing (`{}`) | `500` |
+| an unknown id, an already-claimed id, or another account's present | `409` |
+| another player's id in the path | `403` |
+
+**Unverified:** whether a claim mixing valid and invalid ids claims the valid ones or none, and what sets `isNewAchieved`.
+
 ## Age record
 
 `GET user/na/{selfId}/legal/ageinfo`. Authenticated.

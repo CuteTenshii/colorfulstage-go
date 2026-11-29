@@ -56,6 +56,11 @@ type integrityReportRequest struct {
 	Param string `msgpack:"param"`
 }
 
+// claimPresentsRequest is the body of POST user/{selfId}/present.
+type claimPresentsRequest struct {
+	PresentIDs []string `msgpack:"presentIds"`
+}
+
 // UserProfileResponse is the game's GET user/{self}/{target}/profile response: the trimmed public view of another
 // player (one shown UserDeck, no music/area/gamedata). Every field is decoded; UserHonorMissions and each custom
 // card's canvas stay raw maps (shape unobserved / too variable), and fields the server omits when unset are pointers.
@@ -477,6 +482,14 @@ type UserPresentHistory struct {
 	Reason           string `msgpack:"reason"`
 }
 
+// ClaimPresentsResponse is the game's POST user/{selfId}/present response. ReceivedUserPresents holds the presents
+// just claimed, in the present history's shape. UpdatedResources holds the changed account state, including the
+// present box without them and the new balances of what was received.
+type ClaimPresentsResponse struct {
+	ReceivedUserPresents []UserPresentHistory `msgpack:"receivedUserPresents"`
+	UpdatedResources     HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
 // HomeRefreshResponse is the game's PUT user/{selfId}/home/refresh response. Each top-level field other than
 // UpdatedResources answers one requested RefreshableType, and is nil (or false) when that type was not requested.
 // The fields still raw were empty on the sampled account, so their element shapes are unverified.
@@ -496,9 +509,9 @@ type HomeRefreshResponse struct {
 	DisplayableOfflineEventIDs []any `msgpack:"displayableOfflineEventIds"`
 }
 
-// HomeUpdatedResources is the account state a home refresh returns. The server sends only the resources that
-// changed, so any field may be absent: a nil slice or pointer means the key was not sent, an empty slice that it was
-// sent empty. Only shapes observed on a live capture are decoded; the raw fields were empty there.
+// HomeUpdatedResources is the account state a home refresh or present claim returns. The server sends only the
+// resources that changed, so any field may be absent: a nil slice or pointer means the key was not sent, an empty
+// slice that it was sent empty. Only shapes observed on a live capture are decoded; the raw fields were empty there.
 type HomeUpdatedResources struct {
 	Now                    int64                   `msgpack:"now"` // epoch milliseconds
 	UserGamedata           *UserGamedata           `msgpack:"userGamedata"`
@@ -515,11 +528,28 @@ type HomeUpdatedResources struct {
 	UserHomeBillingShopDailyRandomItems []UserHomeBillingShopDailyRandomItem `msgpack:"userHomeBillingShopDailyRandomItems"`
 	UserRankMatchResult                 *UserRankMatchResult                 `msgpack:"userRankMatchResult"`
 	UserViewableAppeal                  *UserViewableAppeal                  `msgpack:"userViewableAppeal"`
+	UserChargedCurrency                 *UserChargedCurrency                 `msgpack:"userChargedCurrency"`
+	UserMaterials                       []UserMaterial                       `msgpack:"userMaterials"`
+	UserBeginnerMissionV2s              []UserBeginnerMissionV2              `msgpack:"userBeginnerMissionV2s"`
 
 	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
 	UserFriends           []UserFriend     `msgpack:"userFriends"`
 	UserBillingRefunds    []map[string]any `msgpack:"userBillingRefunds"`
 	UserUnprocessedOrders []map[string]any `msgpack:"userUnprocessedOrders"`
+}
+
+// UserMaterial is how many of one material the account holds.
+type UserMaterial struct {
+	MaterialID int `msgpack:"materialId"`
+	Quantity   int `msgpack:"quantity"`
+}
+
+// UserBeginnerMissionV2 is the account's progress on one beginner mission. IsNewAchieved was false on every sampled
+// entry, so what sets it is unverified.
+type UserBeginnerMissionV2 struct {
+	BeginnerMissionV2ID int  `msgpack:"beginnerMissionV2Id"`
+	Progress            int  `msgpack:"progress"`
+	IsNewAchieved       bool `msgpack:"isNewAchieved"`
 }
 
 // UserLoginBonus is a login bonus the account received. LoginBonusType is "normal" or "limited"; Progress is the day
