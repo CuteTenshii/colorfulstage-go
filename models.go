@@ -100,6 +100,12 @@ type UserDeck struct {
 	Member5   int    `msgpack:"member5"`
 }
 
+// Members returns the card ids of the five team slots in slot order. An empty slot is 0, so positions stay aligned
+// with the in-game team.
+func (d UserDeck) Members() []int {
+	return []int{d.Member1, d.Member2, d.Member3, d.Member4, d.Member5}
+}
+
 // UserCard is one card the player owns, as shown on the profile. DefaultImage is "original" or "special_training";
 // SpecialTrainingStatus is "not_doing" or "done".
 type UserCard struct {
