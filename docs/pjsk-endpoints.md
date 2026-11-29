@@ -130,7 +130,7 @@ The top level holds `now` (server clock, epoch milliseconds), `refreshableTypes`
 
 `PUT user/{selfId}/home/refresh`. Authenticated. **Verified** by decrypting two real client requests and replaying them against the live server.
 
-The refresh the client runs on the home screen. `{selfId}` must be the signed-in account: another player's id is answered with `403`. `GET` returns `500`. It writes state as well as reading it: a refresh that requests `login_bonus` claims the day's login bonus.
+The refresh the client runs on the home screen. `{selfId}` must be the signed-in account: another player's id is answered with `403`. `GET` returns `500`. It writes state as well as reading it: a refresh that requests `login_bonus` claims the day's login bonus. The [`X-Login-Bonus-Status`](pjsk-api.md#response-headers) response header probably says whether a bonus is waiting to be claimed (**Unverified**).
 
 Request (`homeRefreshRequest`):
 

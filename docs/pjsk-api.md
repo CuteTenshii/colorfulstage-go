@@ -81,6 +81,17 @@ The API also has a `426 "required update"` path. If the server ever starts rejec
 
 `X-Debug-SkipAuth` exists in the client as a debug-build affordance. The production servers do not honor it.
 
+## Response headers
+
+Headers the server sets on game-API responses, besides the HTTP and CDN ones:
+
+| Header | Sent on | Value |
+|---|---|---|
+| `X-Session-Token` | authenticated responses | the token for the next request (see [request headers](#generated-per-install-session-or-request)) |
+| `X-Login-Bonus-Status` | the auth response and every authenticated response; not sessionless ones such as `GET system` | `true` or `false` |
+
+**Unverified:** what `X-Login-Bonus-Status` means. Every sample read `false`, on an account that had already claimed the day's login bonus through a [home refresh](pjsk-endpoints.md#home-refresh), so it most likely reports whether an unclaimed bonus is waiting. A `true` has not been seen yet; the first sign-in after the daily reset should show one.
+
 ## Endpoints
 
 Each endpoint, with its request and response fields, is documented in [pjsk-endpoints.md](pjsk-endpoints.md).
