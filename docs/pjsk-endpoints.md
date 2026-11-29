@@ -135,9 +135,11 @@ Two optional query parameters, seen on a real client request, narrow the respons
 
 A partial read always returns a base set of 14 keys, about 1 MB instead of 12: `now`, `refreshableTypes`, `unreadUserTopics`, `userBillingRefunds`, `userGachaCeilExchanges`, `userHomeBanners`, `userHomeBillingShopDailyRandomItems`, `userInformations`, `userMaterialExchanges`, `userPresents`, `userRankMatchResult`, `userRecommendgls`, `userUnprocessedOrders`, `userViewableAppeal`. Those are nearly the same keys as the home refresh's `updatedResources`, with the same shapes. The full read carries them too.
 
-A `name` value is the section's key in **singular** snake_case: `user_card` for `userCards`, `user_deck` for `userDecks`, `user_subscription` for `userSubscriptions`, and `user_gamedata` or `user_profile` for keys already singular. A plural (`user_cards`), camelCase (`userCards`), unknown, or empty name is silently ignored and the request still succeeds. The client's own request was `?isForceAllReload=false&name=user_subscription`; `userSubscriptions` was empty on the sampled account.
+A `name` value is the section's key in **singular** snake_case: `user_card` for `userCards`, `user_deck` for `userDecks`, `user_subscription` for `userSubscriptions`, `user_friend` for `userFriends`, and `user_gamedata` or `user_profile` for keys already singular. A plural (`user_cards`), camelCase (`userCards`), unknown, or empty name is silently ignored and the request still succeeds. The client sends `name=user_subscription` and `name=user_friend`; `userSubscriptions` was empty on the sampled account.
 
-**Unverified:** which names exist beyond those tested: `user_gamedata`, `user_profile`, `user_config`, `user_charged_currency`, `user_tutorial`, `user_card`, `user_deck`, `user_character`, `user_unit`, `user_area`, `user_music`, `user_music_vocal`, `user_subscription`.
+Each `userFriends` entry (the same shape in the home refresh's `updatedResources`): `opponentUserId`, `friendStatus` (`pending_request` for a request not yet answered), `isFavorite`, `message` (the note sent with the request), `requestExpiredAt` (epoch milliseconds), `userLoginStatus.loginStatus` (`offline`, …), and `opponentUserFriendProfile`, which holds the other player's `name`, `userProfile`, `userCard` (the card shown as their icon, with the profile's card fields), `userProfileHonors`, `isMysekaiOwnerAcceptVisitForFriend`, and `userHonorMissions` and `userPlayerFrames` (both empty when sampled).
+
+**Unverified:** which names exist beyond those tested: `user_gamedata`, `user_profile`, `user_config`, `user_charged_currency`, `user_tutorial`, `user_card`, `user_deck`, `user_character`, `user_unit`, `user_area`, `user_music`, `user_music_vocal`, `user_friend`, `user_subscription`.
 
 ## Home refresh
 
@@ -184,7 +186,8 @@ The response also carries `updatedResources`, holding only the resources that ch
 | `userHomeBillingShopDailyRandomItems` | array | `seq`, `billingShopItemId`, `homeBillingShopItemChildGlId`, `startAt`, `endAt` |
 | `userRankMatchResult` | object | `liveId`, `liveStatus` (`none` with an empty `liveId` when there is none) |
 | `userViewableAppeal` | object | `appealIds` |
-| `refreshableTypes`, `userFriends`, `userBillingRefunds`, `userUnprocessedOrders` | array | empty when sampled |
+| `userFriends` | array | friends and friend requests; see [partial reads](#partial-reads) for the entry fields |
+| `refreshableTypes`, `userBillingRefunds`, `userUnprocessedOrders` | array | empty when sampled |
 
 ## Server status
 

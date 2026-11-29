@@ -24,6 +24,7 @@ const (
 	SuiteKeyUserAreas           SuiteKey = "user_area"
 	SuiteKeyUserMusics          SuiteKey = "user_music"
 	SuiteKeyUserMusicVocals     SuiteKey = "user_music_vocal"
+	SuiteKeyUserFriends         SuiteKey = "user_friend"
 	SuiteKeyUserSubscriptions   SuiteKey = "user_subscription"
 )
 

@@ -182,3 +182,38 @@ func TestGetSuitePartialLeavesUnrequestedNil(t *testing.T) {
 		t.Error("UserCards = nil, want an empty slice for a section sent empty")
 	}
 }
+
+func TestGetSuiteDecodesFriends(t *testing.T) {
+	want := SuiteResponse{UserFriends: []UserFriend{{
+		OpponentUserID:   762680269273919490,
+		FriendStatus:     "pending_request",
+		Message:          "Hi there! Nice to meet you!",
+		RequestExpiredAt: 1796511792260,
+		UserLoginStatus:  UserLoginStatus{LoginStatus: "offline"},
+		OpponentUserFriendProfile: UserFriendProfile{
+			Name: "10shii",
+			UserProfile: UserProfile{
+				UserID: 762680269273919490, Word: strptr(""), TwitterID: strptr(""), ProfileImageType: "leader",
+			},
+			UserCard: UserCard{
+				CardID: 82, Level: 18, DefaultImage: "original", SpecialTrainingStatus: "not_doing",
+			},
+			UserProfileHonors: []UserProfileHonor{},
+			UserHonorMissions: []map[string]any{},
+			UserPlayerFrames:  []map[string]any{},
+		},
+	}}}
+	var paths []string
+	c := serveSuite(t, "100000000000001", want, &paths)
+
+	got, err := c.GetSuite(context.Background(), SuiteKeyUserFriends)
+	if err != nil {
+		t.Fatalf("GetSuite: %v", err)
+	}
+	if !reflect.DeepEqual(got.UserFriends, want.UserFriends) {
+		t.Errorf("friends = %+v, want %+v", got.UserFriends, want.UserFriends)
+	}
+	if wantURI := "/suite/user/100000000000001?isForceAllReload=false&name=user_friend"; paths[0] != wantURI {
+		t.Errorf("request = %q, want %q", paths[0], wantURI)
+	}
+}

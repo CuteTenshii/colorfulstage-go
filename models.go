@@ -285,6 +285,7 @@ type SuiteResponse struct {
 	UserAreas           []UserArea           `msgpack:"userAreas"`
 	UserMusics          []UserMusic          `msgpack:"userMusics"`
 	UserMusicVocals     []UserMusicVocal     `msgpack:"userMusicVocals"`
+	UserFriends         []UserFriend         `msgpack:"userFriends"`
 	UserSubscriptions   []map[string]any     `msgpack:"userSubscriptions"`
 }
 
@@ -461,7 +462,7 @@ type HomeUpdatedResources struct {
 	UserViewableAppeal                  *UserViewableAppeal                  `msgpack:"userViewableAppeal"`
 
 	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
-	UserFriends           []map[string]any `msgpack:"userFriends"`
+	UserFriends           []UserFriend     `msgpack:"userFriends"`
 	UserBillingRefunds    []map[string]any `msgpack:"userBillingRefunds"`
 	UserUnprocessedOrders []map[string]any `msgpack:"userUnprocessedOrders"`
 }
@@ -563,4 +564,34 @@ type UserRankMatchResult struct {
 // UserViewableAppeal lists the appeal pop-ups the account may be shown.
 type UserViewableAppeal struct {
 	AppealIDs []int `msgpack:"appealIds"`
+}
+
+// UserFriend is one friend or friend request of the account. FriendStatus is e.g. "pending_request" for a request
+// not yet answered, which expires at RequestExpiredAt (epoch milliseconds); Message is the note sent with it.
+type UserFriend struct {
+	OpponentUserID            int64             `msgpack:"opponentUserId"`
+	FriendStatus              string            `msgpack:"friendStatus"`
+	IsFavorite                bool              `msgpack:"isFavorite"`
+	Message                   string            `msgpack:"message"`
+	RequestExpiredAt          int64             `msgpack:"requestExpiredAt"`
+	UserLoginStatus           UserLoginStatus   `msgpack:"userLoginStatus"`
+	OpponentUserFriendProfile UserFriendProfile `msgpack:"opponentUserFriendProfile"`
+}
+
+// UserLoginStatus is whether the other player is online; LoginStatus is e.g. "offline".
+type UserLoginStatus struct {
+	LoginStatus string `msgpack:"loginStatus"`
+}
+
+// UserFriendProfile is the summary of the other player shown in the friend list: their name, profile, and the card
+// they show as their icon. UserHonorMissions and UserPlayerFrames were empty in the sample, so they stay raw maps.
+type UserFriendProfile struct {
+	Name                               string             `msgpack:"name"`
+	UserProfile                        UserProfile        `msgpack:"userProfile"`
+	UserCard                           UserCard           `msgpack:"userCard"`
+	UserProfileHonors                  []UserProfileHonor `msgpack:"userProfileHonors"`
+	IsMysekaiOwnerAcceptVisitForFriend bool               `msgpack:"isMysekaiOwnerAcceptVisitForFriend"`
+
+	UserHonorMissions []map[string]any `msgpack:"userHonorMissions"`
+	UserPlayerFrames  []map[string]any `msgpack:"userPlayerFrames"`
 }
