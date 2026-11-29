@@ -340,3 +340,5 @@ The response (`InformationResponse`) has a single field, `informations`: every n
 | `startAt` | int64 | epoch milliseconds; can be in the future |
 | `endAt` | int64 | epoch milliseconds |
 | `bannerAssetbundleName` | string | omitted for notices without a banner |
+
+An `internal` path such as `information/index.html?id=info_unfair_advantage_20261124` opens in the client's web view on the [web host](pjsk-api.md#hosts), with a `t` parameter added: `https://n-production-web.sekai-en.com/information/index.html?id=info_unfair_advantage_20261124&t=639315941255994970`. `t` is a .NET `DateTime` tick count (100 ns since 0001-01-01), here 2026-11-30 00:08:45 UTC, about when the page was opened.
