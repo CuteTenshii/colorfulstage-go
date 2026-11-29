@@ -117,6 +117,29 @@ An account that never entered a birth date gets only `userId`; the library leave
 
 **Unverified:** what `na` selects (probably the North America region), and the request that sets the birth date.
 
+## Device-integrity report
+
+`POST user/{selfId}/a0030f53-41e9-4b52-a8a4-993b807d5869`. Authenticated. **Verified** by decrypting a real client request and replaying it against the live server.
+
+The client's anti-cheat self-report. The route is a fixed UUID, hardcoded in the 6.1.5 metadata as the string literal `user/{0}/a0030f53-41e9-4b52-a8a4-993b807d5869`: any other UUID is answered with `404`. On this route `GET` returns `500`, `PUT` returns `405`, and a `POST` with no body returns `400`.
+
+Request (`integrityReportRequest`): a single field, `param`, an HS256 JWT signed with the same shipped secret as the [credential JWT](#authenticate-a-session), with the same `{"typ":"JWT","alg":"HS256"}` header. Its payload, in the client's key order, with the values of a clean device:
+
+| Field | Clean value | Probably flags |
+|---|---|---|
+| `certificate` | `null` | |
+| `jailBreakFlg` | `false` | a jailbroken iOS device |
+| `gameGuardianFlg` | `false` | the GameGuardian memory editor |
+| `debugAttachFlg` | `false` | an attached debugger |
+| `overlayPermissionFlg` | `false` | the Android draw-over-other-apps permission |
+| `emulatorFlg` | `false` | an emulator |
+| `rootFlg` | `false` | a rooted Android device |
+| `dynamicLibrary` | `null` | injected libraries |
+
+Nothing in the payload names the account or device, so the clean report is the same for everyone. The server answers it with `200` and an empty body.
+
+**Unverified:** when the client sends it, whether the server requires it, what `certificate` and `dynamicLibrary` hold when set, and how the server reacts to a flagged report.
+
 ## Account state
 
 `GET suite/user/{selfId}`. Authenticated. **Verified** against the live server with a fresh account.

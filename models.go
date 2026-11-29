@@ -38,6 +38,24 @@ type homeRefreshRequest struct {
 	IsAdult          bool              `msgpack:"isAdult"`
 }
 
+// integrityClaims is the payload of the integrity-report JWT: the client's anti-cheat checks. The field order is the
+// client's, so the signed token matches a real report.
+type integrityClaims struct {
+	Certificate          *string `json:"certificate"`
+	JailBreakFlg         bool    `json:"jailBreakFlg"`
+	GameGuardianFlg      bool    `json:"gameGuardianFlg"`
+	DebugAttachFlg       bool    `json:"debugAttachFlg"`
+	OverlayPermissionFlg bool    `json:"overlayPermissionFlg"`
+	EmulatorFlg          bool    `json:"emulatorFlg"`
+	RootFlg              bool    `json:"rootFlg"`
+	DynamicLibrary       any     `json:"dynamicLibrary"`
+}
+
+// integrityReportRequest is the body of POST user/{selfId}/{integrityReportPath}: the signed integrityClaims.
+type integrityReportRequest struct {
+	Param string `msgpack:"param"`
+}
+
 // UserProfileResponse is the game's GET user/{self}/{target}/profile response: the trimmed public view of another
 // player (one shown UserDeck, no music/area/gamedata). Every field is decoded; UserHonorMissions and each custom
 // card's canvas stay raw maps (shape unobserved / too variable), and fields the server omits when unset are pointers.

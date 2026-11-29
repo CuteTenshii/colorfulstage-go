@@ -20,18 +20,24 @@ type credentialClaims struct {
 }
 
 // credentialJWT wraps the raw credential and user id in the HS256 JWT the auth endpoint expects as its `credential`
-// field, the way the client does. The header is emitted verbatim so the key order (typ, alg) matches exactly.
+// field, the way the client does.
 func credentialJWT(credential, userID string) (string, error) {
 	payload, err := json.Marshal(credentialClaims{Credential: credential, UserID: userID})
 	if err != nil {
 		return "", err
 	}
 
+	return signJWT(payload), nil
+}
+
+// signJWT wraps a JSON payload in an HS256 JWT signed with the client's shipped secret, the way the client signs
+// every JWT it sends. The header is emitted verbatim so the key order (typ, alg) matches exactly.
+func signJWT(payload []byte) string {
 	enc := base64.RawURLEncoding
 	signingInput := enc.EncodeToString([]byte(`{"typ":"JWT","alg":"HS256"}`)) + "." + enc.EncodeToString(payload)
 	mac := hmac.New(sha256.New, []byte(credentialJWTSecret))
 	mac.Write([]byte(signingInput))
-	return signingInput + "." + enc.EncodeToString(mac.Sum(nil)), nil
+	return signingInput + "." + enc.EncodeToString(mac.Sum(nil))
 }
 
 // parseCredential reads the raw credential and user id out of a credential JWT's payload. Returns empty strings for
