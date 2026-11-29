@@ -56,6 +56,12 @@ type integrityReportRequest struct {
 	Param string `msgpack:"param"`
 }
 
+// emptyRequest encrypts to an empty plaintext, the body the game client sends on calls that carry no fields.
+type emptyRequest struct{}
+
+// MarshalMsgpack encodes nothing, not even an empty map, so the body is one block of padding.
+func (emptyRequest) MarshalMsgpack() ([]byte, error) { return nil, nil }
+
 // claimPresentsRequest is the body of POST user/{selfId}/present.
 type claimPresentsRequest struct {
 	PresentIDs []string `msgpack:"presentIds"`
@@ -488,6 +494,12 @@ type UserPresentHistory struct {
 type ClaimPresentsResponse struct {
 	ReceivedUserPresents []UserPresentHistory `msgpack:"receivedUserPresents"`
 	UpdatedResources     HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
+// ReadTopicResponse is the game's PUT user/{selfId}/topic/{topicId} response: the account's base state, with
+// UnreadUserTopics no longer listing the topic just read.
+type ReadTopicResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }
 
 // HomeRefreshResponse is the game's PUT user/{selfId}/home/refresh response. Each top-level field other than

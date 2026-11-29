@@ -159,6 +159,24 @@ Failures, observed live:
 
 **Unverified:** whether a claim mixing valid and invalid ids claims the valid ones or none, and what sets `isNewAchieved`.
 
+## Read a topic
+
+`PUT user/{selfId}/topic/{topicId}`. Authenticated. **Verified** by decrypting a real client request and its response, and by live calls on a throwaway account.
+
+Marks one of the account's unread topics as read. `{topicId}` is the `topicId` of an `unreadUserTopics` entry. The ids seen cluster in groups (`1`–`4`, `50001`–`50059`, `50101`–`50102`, `90001`–`90002`, `116901`–`116906`, `117003`–`117004`), and what each kind of topic is in the game is **unverified**. `{selfId}` must be the signed-in account: another player's id is answered with `403`.
+
+The client sends an encrypted empty plaintext, one block of padding, not an empty MessagePack map. The server also accepts the request with no body.
+
+The response (`ReadTopicResponse`) has a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys. `unreadUserTopics` no longer lists the topic just read.
+
+Failures, observed live:
+
+| Request | Answer |
+|---|---|
+| a topic already read | `409` |
+| an unknown topic id | `409` |
+| another player's id in the path | `403` |
+
 ## Age record
 
 `GET user/na/{selfId}/legal/ageinfo`. Authenticated.

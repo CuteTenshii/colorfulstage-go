@@ -39,6 +39,8 @@ For this build:
 
 To send a request, MessagePack-encode the body object, encrypt it, and send the ciphertext. To read a response, decrypt the body and MessagePack-decode it into the typed response.
 
+A request with no fields, such as [reading a topic](pjsk-endpoints.md#read-a-topic), is an encrypted empty plaintext: one 16-byte block of padding (`6c4d284a2db6ee40d937a00e5bb80e74` with this key and IV), not an encoded empty map. The library sends it as `emptyRequest`.
+
 Every request, GETs and auth included, must send both `Content-Type: application/octet-stream` and `Accept: application/octet-stream`. The server answers `415` when either is missing.
 
 ## Request headers

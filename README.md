@@ -37,6 +37,7 @@ The client exposes:
 - `HomeRefresh(ctx, types...)` runs the signed-in account's home-screen refresh (`HomeRefreshResponse`): what changed since the last one, plus an answer for each requested `RefreshableType`. With no types it sends the same seven the game client sends; `LightRefreshTypes()` gives the client's lighter set. It claims the day's login bonus whenever `RefreshLoginBonus` is among the types, and the server refuses it for any other account.
 - `GetPresentHistory(ctx)` reads the presents the signed-in account has claimed (`PresentHistoryResponse`). The server refuses it for any other account.
 - `ClaimPresents(ctx, presentIDs...)` claims presents from the signed-in account's present box by their `PresentID` (`ClaimPresentsResponse`): what was received, and the account state it changed. It refuses an empty list before sending anything.
+- `ReadTopic(ctx, topicID)` marks one of the signed-in account's unread topics (from `UnreadUserTopics`) as read (`ReadTopicResponse`).
 - `GetAgeInfo(ctx)` reads the birth date the signed-in account entered, and its age (`AgeInfoResponse`). The date fields are nil if none was entered. The server refuses it for any other account.
 - `ReportDeviceIntegrity(ctx)` sends the anti-cheat report the game client posts, stating a clean device (no jailbreak, root, emulator or debugger).
 - `GetSystem(ctx)` and `GetInformation(ctx)` read server status and in-game news, no account needed. See [Server status and news](#server-status-and-news).
@@ -91,7 +92,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## Errors
 
-`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `GetAgeInfo`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `GetAgeInfo`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
 
 ## The build it targets
 
