@@ -115,9 +115,9 @@ The response (`PresentHistoryResponse`) has a single field, `userPresentHistorie
 | `resourceQuantity` | int | |
 | `reason` | string | English text, such as `Login bonus reward.` |
 | `receivedAt` | int64 | claim time, epoch milliseconds |
-| `expiredAt` | int64 | when the present would have expired unclaimed, epoch milliseconds |
+| `expiredAt` | int64 | `receivedAt` plus exactly 30 days, epoch milliseconds |
 
-The client's own `UserPresentHistoryData` class has no `expiredAt`, but every sampled entry carried one. The library keeps it a pointer, as in the present box, where it is omitted for presents that never expire.
+The client's own `UserPresentHistoryData` class has no `expiredAt`, but every sampled entry carried one. It is not the present's own expiry: a coin present with no `expiredAt` in the box got one 30 days after `receivedAt` once claimed. **Unverified:** that it marks when the entry leaves the history. The library keeps it a pointer, as in the present box.
 
 ## Age record
 

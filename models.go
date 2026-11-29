@@ -462,8 +462,9 @@ type PresentHistoryResponse struct {
 }
 
 // UserPresentHistory is a claimed present. The server omits ResourceID for currencies (coin, jewel, virtual_coin) and
-// sends ResourceLevel only for cards. ExpiredAt is when the present would have expired unclaimed; it is a pointer as
-// in UserPresent, though every sampled entry had one. Times are epoch milliseconds.
+// sends ResourceLevel only for cards. ExpiredAt is ReceivedAt plus 30 days on every sampled entry, even for presents
+// that never expire; it is a pointer as in UserPresent, though every sampled entry had one. Times are epoch
+// milliseconds.
 type UserPresentHistory struct {
 	PresentID        string `msgpack:"presentId"`
 	Seq              int64  `msgpack:"seq"`
