@@ -97,6 +97,28 @@ The response (`InvitationResponse`) has a single field, `userInvitations`, a lis
 
 **Unverified:** the fields of a `userInvitations` entry. The library keeps each entry as a raw map until one is observed.
 
+## Present history
+
+`GET user/{selfId}/present/history`. Authenticated. **Verified** by decrypting a real account's response (59 entries).
+
+The presents the account has claimed from its present box. `{selfId}` must be the signed-in account: another player's id is answered with `403`.
+
+The response (`PresentHistoryResponse`) has a single field, `userPresentHistories`, a list. It is empty on an account that never claimed a present. Each entry:
+
+| Field | Type | Holds |
+|---|---|---|
+| `presentId` | string | a UUID |
+| `seq` | int64 | sent as a uint64; always `9223372036854775807 − receivedAt`, so ascending `seq` is newest first |
+| `resourceType` | string | `music`, `jewel`, `material`, `boost_item`, `card`, `mysekai_tool`, `coin`, `stamp`, … |
+| `resourceId` | int | omitted for `coin`, `jewel`, and `virtual_coin` |
+| `resourceLevel` | int | sent only for `card` |
+| `resourceQuantity` | int | |
+| `reason` | string | English text, such as `Login bonus reward.` |
+| `receivedAt` | int64 | claim time, epoch milliseconds |
+| `expiredAt` | int64 | when the present would have expired unclaimed, epoch milliseconds |
+
+The client's own `UserPresentHistoryData` class has no `expiredAt`, but every sampled entry carried one. The library keeps it a pointer, as in the present box, where it is omitted for presents that never expire.
+
 ## Age record
 
 `GET user/na/{selfId}/legal/ageinfo`. Authenticated.

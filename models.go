@@ -456,6 +456,26 @@ type UserPresent struct {
 	ExpiredAt        *int64 `msgpack:"expiredAt"`
 }
 
+// PresentHistoryResponse is the game's GET user/{selfId}/present/history response: the presents the account claimed.
+type PresentHistoryResponse struct {
+	UserPresentHistories []UserPresentHistory `msgpack:"userPresentHistories"`
+}
+
+// UserPresentHistory is a claimed present. The server omits ResourceID for currencies (coin, jewel, virtual_coin) and
+// sends ResourceLevel only for cards. ExpiredAt is when the present would have expired unclaimed; it is a pointer as
+// in UserPresent, though every sampled entry had one. Times are epoch milliseconds.
+type UserPresentHistory struct {
+	PresentID        string `msgpack:"presentId"`
+	Seq              int64  `msgpack:"seq"`
+	ResourceType     string `msgpack:"resourceType"`
+	ResourceID       *int   `msgpack:"resourceId"`
+	ResourceLevel    *int   `msgpack:"resourceLevel"`
+	ResourceQuantity int    `msgpack:"resourceQuantity"`
+	ReceivedAt       int64  `msgpack:"receivedAt"`
+	ExpiredAt        *int64 `msgpack:"expiredAt"`
+	Reason           string `msgpack:"reason"`
+}
+
 // HomeRefreshResponse is the game's PUT user/{selfId}/home/refresh response. Each top-level field other than
 // UpdatedResources answers one requested RefreshableType, and is nil (or false) when that type was not requested.
 // The fields still raw were empty on the sampled account, so their element shapes are unverified.
