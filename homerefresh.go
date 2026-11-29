@@ -48,12 +48,6 @@ func LightRefreshTypes() []RefreshableType {
 	}
 }
 
-// homeRefreshRequest is the body of PUT user/{selfId}/home/refresh.
-type homeRefreshRequest struct {
-	RefreshableTypes []RefreshableType `msgpack:"refreshableTypes"`
-	IsAdult          bool              `msgpack:"isAdult"`
-}
-
 // HomeRefresh runs the home-screen refresh for the signed-in account and returns what changed. With no types it sends
 // FullRefreshTypes, matching the game client's full refresh; otherwise it sends exactly the types given (see
 // LightRefreshTypes for the client's lighter set). It writes account state: a refresh that requests

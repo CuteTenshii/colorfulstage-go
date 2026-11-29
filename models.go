@@ -32,6 +32,12 @@ type userAuthResponse struct {
 	DataVersion  string `msgpack:"dataVersion"`
 }
 
+// homeRefreshRequest is the body of PUT user/{selfId}/home/refresh.
+type homeRefreshRequest struct {
+	RefreshableTypes []RefreshableType `msgpack:"refreshableTypes"`
+	IsAdult          bool              `msgpack:"isAdult"`
+}
+
 // UserProfileResponse is the game's GET user/{self}/{target}/profile response: the trimmed public view of another
 // player (one shown UserDeck, no music/area/gamedata). Every field is decoded; UserHonorMissions and each custom
 // card's canvas stay raw maps (shape unobserved / too variable), and fields the server omits when unset are pointers.
