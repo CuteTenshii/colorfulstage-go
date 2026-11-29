@@ -221,6 +221,14 @@ type AppVersion struct {
 	SystemProfile    string `msgpack:"systemProfile"`
 }
 
+// InvitationResponse is the game's GET user/{self}/invitation response: the account's friend-invitation (referral)
+// records.
+type InvitationResponse struct {
+	// UserInvitations was empty for every sampled account, so its element shape is unverified; kept as raw maps.
+	// TODO: replace with a typed UserInvitation struct once an account with invitation history is sampled.
+	UserInvitations []map[string]any `msgpack:"userInvitations"`
+}
+
 // InformationResponse is the game's GET information response: every in-game notice, past, current and scheduled.
 // It needs no sign-in.
 type InformationResponse struct {

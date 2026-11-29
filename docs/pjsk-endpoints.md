@@ -87,6 +87,16 @@ The response is the public profile snapshot. Confirmed top-level keys include:
 
 This response has **no** `userGamedata` key: the name and rank live under `user`.
 
+## Friend invitations
+
+`GET user/{selfId}/invitation`. Authenticated.
+
+The account's friend-invitation (referral) records. `{selfId}` must be the signed-in account: another player's id is answered with `403`.
+
+The response (`InvitationResponse`) has a single field, `userInvitations`, a list. It was empty on a fresh account.
+
+**Unverified:** the fields of a `userInvitations` entry. The library keeps each entry as a raw map until one is observed.
+
 ## Server status
 
 `GET system`. No account and no session: send no `X-Session-Token` and no asset or data versions. `X-Install-Id` is optional.
