@@ -34,6 +34,7 @@ The client exposes:
 
 - `GetProfile(ctx, userID)` reads another player's public profile, in the game's own shape (`UserProfileResponse`, see [`models.go`](models.go)): identity and bio, the full team-power breakdown, the shown deck, owned cards, character ranks, honors, and play stats.
 - `GetSuite(ctx)` reads the signed-in account's own full state (`SuiteResponse`): game data, owned cards and decks, character and unit ranks, areas, unlocked songs, and the present box. The server refuses it for any other account.
+- `HomeRefresh(ctx, types...)` runs the signed-in account's home-screen refresh (`HomeRefreshResponse`): what changed since the last one, plus an answer for each requested `RefreshableType`. With no types it sends the same seven the game client sends; `LightRefreshTypes()` gives the client's lighter set. It claims the day's login bonus whenever `RefreshLoginBonus` is among the types, and the server refuses it for any other account.
 - `GetSystem(ctx)` and `GetInformation(ctx)` read server status and in-game news, no account needed. See [Server status and news](#server-status-and-news).
 - `Register(ctx)` provisions an account and returns its credential. See [Getting an account](#getting-an-account).
 - `Call(ctx, method, path, body, out)` reaches any endpoint that has no typed method. See [Other endpoints](#other-endpoints).
@@ -86,7 +87,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## Errors
 
-`GetProfile`, `GetSuite`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+`GetProfile`, `GetSuite`, `HomeRefresh`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
 
 ## The build it targets
 

@@ -236,8 +236,9 @@ type InformationResponse struct {
 }
 
 // Information is one in-game notice. Path is the notice page, relative to the game's web host for an "internal"
-// BrowseType; StartAt/EndAt are epoch milliseconds and StartAt can lie in the future. BannerAssetbundleName is a
-// pointer because the server omits it for notices without a banner.
+// BrowseType; StartAt/EndAt are epoch milliseconds and StartAt can lie in the future. EndAt is 0 for the few notices
+// the home refresh sends with no end. BannerAssetbundleName is a pointer because the server omits it for notices
+// without a banner.
 type Information struct {
 	ID                    int     `msgpack:"id"`
 	Seq                   int     `msgpack:"seq"`
@@ -404,4 +405,148 @@ type UserPresent struct {
 	Reason           string `msgpack:"reason"`
 	GrantedAt        int64  `msgpack:"grantedAt"`
 	ExpiredAt        *int64 `msgpack:"expiredAt"`
+}
+
+// HomeRefreshResponse is the game's PUT user/{selfId}/home/refresh response. Each top-level field other than
+// UpdatedResources answers one requested RefreshableType, and is nil (or false) when that type was not requested.
+// The fields still raw were empty on the sampled account, so their element shapes are unverified.
+type HomeRefreshResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+
+	UserLoginBonuses        []UserLoginBonus `msgpack:"userLoginBonuses"`        // RefreshLoginBonus: bonuses claimed now
+	NewPendingUserFriends   []map[string]any `msgpack:"newPendingUserFriends"`   // RefreshNewPendingFriendRequest
+	ShouldReflectWebPayment bool             `msgpack:"shouldReflectWebPayment"` // RefreshWebPayments
+
+	// RefreshStreamingVirtualLiveRewardStatus
+	//nolint:lll // the field mirrors the game's key, which alone nearly fills the line.
+	ReceivableRewardStreamingVirtualLiveSchedules []map[string]any `msgpack:"receivableRewardStreamingVirtualLiveSchedules"`
+	// RefreshReceivableUnprocessedSerialCodeCampaign
+	ReceivableUnprocessedSerialCodeCampaignIDs []any `msgpack:"receivableUnprocessedSerialCodeCampaignIds"`
+	// RefreshGetDisplayableOfflineEventInfo
+	DisplayableOfflineEventIDs []any `msgpack:"displayableOfflineEventIds"`
+}
+
+// HomeUpdatedResources is the account state a home refresh returns. The server sends only the resources that
+// changed, so any field may be absent: a nil slice or pointer means the key was not sent, an empty slice that it was
+// sent empty. Only shapes observed on a live capture are decoded; the raw fields were empty there.
+type HomeUpdatedResources struct {
+	Now                    int64                   `msgpack:"now"` // epoch milliseconds
+	UserGamedata           *UserGamedata           `msgpack:"userGamedata"`
+	UserPresents           []UserPresent           `msgpack:"userPresents"`
+	UserLoginBonuses       []UserLoginBonus        `msgpack:"userLoginBonuses"`
+	UserHonorMissions      []UserHonorMission      `msgpack:"userHonorMissions"`
+	UserInformations       []Information           `msgpack:"userInformations"`
+	UnreadUserTopics       []UserTopic             `msgpack:"unreadUserTopics"`
+	UserHomeBanners        []UserHomeBanner        `msgpack:"userHomeBanners"`
+	UserRecommendgls       []UserRecommendgl       `msgpack:"userRecommendgls"`
+	UserGachaCeilExchanges []UserGachaCeilExchange `msgpack:"userGachaCeilExchanges"`
+	UserMaterialExchanges  []UserMaterialExchange  `msgpack:"userMaterialExchanges"`
+	//nolint:lll // the field mirrors the game's key, which alone nearly fills the line.
+	UserHomeBillingShopDailyRandomItems []UserHomeBillingShopDailyRandomItem `msgpack:"userHomeBillingShopDailyRandomItems"`
+	UserRankMatchResult                 *UserRankMatchResult                 `msgpack:"userRankMatchResult"`
+	UserViewableAppeal                  *UserViewableAppeal                  `msgpack:"userViewableAppeal"`
+
+	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
+	UserFriends           []map[string]any `msgpack:"userFriends"`
+	UserBillingRefunds    []map[string]any `msgpack:"userBillingRefunds"`
+	UserUnprocessedOrders []map[string]any `msgpack:"userUnprocessedOrders"`
+}
+
+// UserLoginBonus is a login bonus the account received. LoginBonusType is "normal" or "limited"; Progress is the day
+// reached in the bonus's cycle; ReceivedAt is epoch milliseconds. DisplayTexts was empty on the sampled account.
+type UserLoginBonus struct {
+	UserID         int64  `msgpack:"userId"`
+	LoginBonusID   int    `msgpack:"loginBonusId"`
+	LoginBonusType string `msgpack:"loginBonusType"`
+	Progress       int    `msgpack:"progress"`
+	ReceivedAt     int64  `msgpack:"receivedAt"`
+	DisplayTexts   []any  `msgpack:"displayTexts"`
+}
+
+// UserHonorMission is the account's progress on one honor mission line. HonorMissionType is e.g. "login_total",
+// "login_continued" or "collect_stamp". AchievedMissionIDs was empty on the sampled account.
+type UserHonorMission struct {
+	HonorMissionType   string `msgpack:"honorMissionType"`
+	Progress           int    `msgpack:"progress"`
+	AchievedMissionIDs []any  `msgpack:"achievedMissionIds"`
+}
+
+// UserTopic is a topic the account has not read; TopicStatus is "unread".
+type UserTopic struct {
+	UserID      int64  `msgpack:"userId"`
+	TopicID     int    `msgpack:"topicId"`
+	TopicStatus string `msgpack:"topicStatus"`
+}
+
+// UserHomeBanner is a banner on the account's home screen. TransitionDestinationType is where a tap leads, e.g.
+// "gacha", "event", "virtual_live" or "web"; the server omits TransitionDestinationID and URL when the destination
+// needs none. Times are epoch milliseconds.
+type UserHomeBanner struct {
+	HomeBannerID              int     `msgpack:"homeBannerId"`
+	HomeBannerType            string  `msgpack:"homeBannerType"` // e.g. "general", "subscription"
+	Seq                       int     `msgpack:"seq"`
+	Name                      string  `msgpack:"name"`
+	AssetbundleName           string  `msgpack:"assetbundleName"`
+	TransitionDestinationType string  `msgpack:"transitionDestinationType"`
+	TransitionDestinationID   *int    `msgpack:"transitionDestinationId"`
+	URL                       *string `msgpack:"url"`
+	StartAt                   int64   `msgpack:"startAt"`
+	EndAt                     int64   `msgpack:"endAt"`
+}
+
+// UserRecommendgl is a recommendation pop-up shown on the home screen. Frequency is e.g. "once"; the transition
+// fields say where it leads, as on UserHomeBanner. Times are epoch milliseconds.
+type UserRecommendgl struct {
+	RecommendglID             int    `msgpack:"recommendglId"`
+	Seq                       int    `msgpack:"seq"`
+	Name                      string `msgpack:"name"`
+	AssetbundleName           string `msgpack:"assetbundleName"`
+	Frequency                 string `msgpack:"frequency"`
+	TransitionDestinationType string `msgpack:"transitionDestinationType"`
+	TransitionDestinationID   int    `msgpack:"transitionDestinationId"`
+	StartAt                   int64  `msgpack:"startAt"`
+	EndAt                     int64  `msgpack:"endAt"`
+}
+
+// UserGachaCeilExchange is the account's state for one gacha pity exchange. ExchangeStatus is "exchangeable",
+// "out_period" or "not_released_gl"; the server sends ExchangeRemaining only for some exchanges.
+type UserGachaCeilExchange struct {
+	UserID              int64  `msgpack:"userId"`
+	GachaCeilExchangeID int    `msgpack:"gachaCeilExchangeId"`
+	ExchangeStatus      string `msgpack:"exchangeStatus"`
+	ExchangeRemaining   *int   `msgpack:"exchangeRemaining"`
+}
+
+// UserMaterialExchange is the account's state for one material-shop item. ExchangeStatus takes the same values as on
+// UserGachaCeilExchange. ExchangeRemaining is sent only for limited items and RefreshedAt (epoch milliseconds) only
+// for items whose stock resets.
+type UserMaterialExchange struct {
+	UserID             int64  `msgpack:"userId"`
+	MaterialExchangeID int    `msgpack:"materialExchangeId"`
+	ExchangeStatus     string `msgpack:"exchangeStatus"`
+	ExchangeCount      int    `msgpack:"exchangeCount"`
+	TotalExchangeCount int    `msgpack:"totalExchangeCount"`
+	ExchangeRemaining  *int   `msgpack:"exchangeRemaining"`
+	RefreshedAt        *int64 `msgpack:"refreshedAt"`
+}
+
+// UserHomeBillingShopDailyRandomItem is one of the paid shop's daily rotating items. Times are epoch milliseconds.
+type UserHomeBillingShopDailyRandomItem struct {
+	Seq                          int   `msgpack:"seq"`
+	BillingShopItemID            int   `msgpack:"billingShopItemId"`
+	HomeBillingShopItemChildGlID int   `msgpack:"homeBillingShopItemChildGlId"`
+	StartAt                      int64 `msgpack:"startAt"`
+	EndAt                        int64 `msgpack:"endAt"`
+}
+
+// UserRankMatchResult is the account's pending ranked-match result. LiveStatus is "none" and LiveID empty when there
+// is none.
+type UserRankMatchResult struct {
+	LiveID     string `msgpack:"liveId"`
+	LiveStatus string `msgpack:"liveStatus"`
+}
+
+// UserViewableAppeal lists the appeal pop-ups the account may be shown.
+type UserViewableAppeal struct {
+	AppealIDs []int `msgpack:"appealIds"`
 }

@@ -126,6 +126,53 @@ The top level holds `now` (server clock, epoch milliseconds), `refreshableTypes`
 
 **Unverified:** whether the server accepts a filter such as `?name=userCards` to return only some keys.
 
+## Home refresh
+
+`PUT user/{selfId}/home/refresh`. Authenticated. **Verified** by decrypting two real client requests and replaying them against the live server.
+
+The refresh the client runs on the home screen. `{selfId}` must be the signed-in account: another player's id is answered with `403`. `GET` returns `500`. It writes state as well as reading it: a refresh that requests `login_bonus` claims the day's login bonus.
+
+Request (`homeRefreshRequest`):
+
+| Field | Value |
+|---|---|
+| `refreshableTypes` | the things to check, from the list below. At least one is required: an empty list, `null`, or a missing key is answered with `400` |
+| `isAdult` | `true` in both captured requests |
+
+The client sends two sets of types:
+
+| Type | Full refresh | Light refresh | Response key it adds |
+|---|---|---|---|
+| `new_pending_friend_request` | yes | yes | `newPendingUserFriends` |
+| `login_bonus` | yes | | `userLoginBonuses`, the bonuses claimed by this call |
+| `user_report_thanks_message` | yes | | none seen |
+| `streaming_virtual_live_reward_status` | yes | | `receivableRewardStreamingVirtualLiveSchedules` |
+| `web_payments` | yes | yes | `shouldReflectWebPayment` (bool) |
+| `receivable_unprocessed_serial_code_campaign` | yes | yes | `receivableUnprocessedSerialCodeCampaignIds` |
+| `get_displayable_offline_event_info` | yes | yes | `displayableOfflineEventIds` |
+
+**Unverified:** when the client picks each set. The light one leaves out the login bonus, which fits a return to the home screen after the day's first visit. Also unverified: whether `user_report_thanks_message` ever adds a key, and the element shapes of every added key except `userLoginBonuses`, all empty on the sampled account.
+
+The response also carries `updatedResources`, holding only the resources that changed: a second refresh on the same day left out `userLoginBonuses` and `userHonorMissions`, and the light refresh left out `userGamedata`. The keys seen, and that the library decodes:
+
+| Field | Type | Holds |
+|---|---|---|
+| `now` | int64 | server clock, epoch milliseconds |
+| `userGamedata` | object | as in the account state |
+| `userPresents` | array | as in the account state |
+| `userLoginBonuses` | array | `userId`, `loginBonusId`, `loginBonusType` (`normal`, `limited`), `progress`, `receivedAt`, `displayTexts` (empty when sampled) |
+| `userHonorMissions` | array | `honorMissionType` (`collect_stamp`, `login_continued`, `login_total`, …), `progress`, `achievedMissionIds` (empty when sampled) |
+| `userInformations` | array | the notice fields of `GET information`; `endAt` is omitted for a few |
+| `unreadUserTopics` | array | `userId`, `topicId`, `topicStatus` (`unread`) |
+| `userHomeBanners` | array | `homeBannerId`, `homeBannerType`, `seq`, `name`, `assetbundleName`, `transitionDestinationType`, `transitionDestinationId` (sometimes omitted), `url` (rarely sent), `startAt`, `endAt` |
+| `userRecommendgls` | array | `recommendglId`, `seq`, `name`, `assetbundleName`, `frequency` (`once`, …), `transitionDestinationType`, `transitionDestinationId`, `startAt`, `endAt` |
+| `userGachaCeilExchanges` | array | `userId`, `gachaCeilExchangeId`, `exchangeStatus` (`exchangeable`, `out_period`, `not_released_gl`), `exchangeRemaining` (sometimes omitted) |
+| `userMaterialExchanges` | array | `userId`, `materialExchangeId`, `exchangeStatus`, `exchangeCount`, `totalExchangeCount`, `exchangeRemaining` and `refreshedAt` (both sometimes omitted) |
+| `userHomeBillingShopDailyRandomItems` | array | `seq`, `billingShopItemId`, `homeBillingShopItemChildGlId`, `startAt`, `endAt` |
+| `userRankMatchResult` | object | `liveId`, `liveStatus` (`none` with an empty `liveId` when there is none) |
+| `userViewableAppeal` | object | `appealIds` |
+| `refreshableTypes`, `userFriends`, `userBillingRefunds`, `userUnprocessedOrders` | array | empty when sampled |
+
 ## Server status
 
 `GET system`. No account and no session: send no `X-Session-Token` and no asset or data versions. `X-Install-Id` is optional.

@@ -48,9 +48,13 @@ The request pipeline crosses several files:
   values into a fresh HS256 JWT with the client's shipped secret, emitting the header verbatim so key order matches
   the real client.
 - **Models** (`models.go`): unexported request/response structs for registration and auth, plus exported response
-  types (`UserProfileResponse`, `SuiteResponse`, `SystemResponse`, `InformationResponse`) that mirror the server's
-  shape. Fields the server omits when unset are pointers, and shapes that are unobserved or too variable stay raw
-  maps.
+  types (`UserProfileResponse`, `SuiteResponse`, `HomeRefreshResponse`, `SystemResponse`, `InformationResponse`)
+  that mirror the server's shape. Fields the server omits when unset are pointers, and shapes that are unobserved or
+  too variable stay raw maps.
+- **Home refresh** (`homerefresh.go`): `HomeRefresh` with no types sends `FullRefreshTypes`, the game client's full
+  body. Its known-answer test compares the encrypted body byte for byte with two captured client requests, so
+  reordering the types or changing `isAdult` breaks it on purpose. The server rejects a refresh with no types, so
+  there is deliberately no way to request none.
 
 The game build is pinned as a set of constants in `client.go` (app version and hash, Unity version, user agent,
 spoofed device model and OS) plus the AES key and IV in `crypto.go` and the JWT secret in `jwt.go`. When the game
