@@ -48,8 +48,9 @@ The request pipeline crosses several files:
   values into a fresh HS256 JWT with the client's shipped secret, emitting the header verbatim so key order matches
   the real client.
 - **Models** (`models.go`): unexported request/response structs for registration and auth, plus exported response
-  types (`UserProfileResponse`, `SystemResponse`, `InformationResponse`) that mirror the server's shape. Fields the
-  server omits when unset are pointers, and shapes that are unobserved or too variable stay raw maps.
+  types (`UserProfileResponse`, `SuiteResponse`, `SystemResponse`, `InformationResponse`) that mirror the server's
+  shape. Fields the server omits when unset are pointers, and shapes that are unobserved or too variable stay raw
+  maps.
 
 The game build is pinned as a set of constants in `client.go` (app version and hash, Unity version, user agent,
 spoofed device model and OS) plus the AES key and IV in `crypto.go` and the JWT secret in `jwt.go`. When the game

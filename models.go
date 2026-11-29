@@ -252,3 +252,156 @@ type Information struct {
 	EndAt                 int64   `msgpack:"endAt"`
 	BannerAssetbundleName *string `msgpack:"bannerAssetbundleName"`
 }
+
+// SuiteResponse is the game's GET suite/user/{selfId} response: the signed-in account's full state. The server sends
+// about 160 user* keys; only those whose shape has been observed are decoded here, the rest are dropped (use Call to
+// read them raw).
+type SuiteResponse struct {
+	Now                 int64                `msgpack:"now"` // server clock, epoch milliseconds
+	UserGamedata        UserGamedata         `msgpack:"userGamedata"`
+	UserProfile         UserProfile          `msgpack:"userProfile"`
+	UserConfig          SuiteUserConfig      `msgpack:"userConfig"`
+	UserChargedCurrency UserChargedCurrency  `msgpack:"userChargedCurrency"`
+	UserTutorial        UserTutorial         `msgpack:"userTutorial"`
+	UserCards           []SuiteUserCard      `msgpack:"userCards"`
+	UserDecks           []UserDeck           `msgpack:"userDecks"`
+	UserCharacters      []SuiteUserCharacter `msgpack:"userCharacters"`
+	UserUnits           []UserUnit           `msgpack:"userUnits"`
+	UserAreas           []UserArea           `msgpack:"userAreas"`
+	UserMusics          []UserMusic          `msgpack:"userMusics"`
+	UserMusicVocals     []UserMusicVocal     `msgpack:"userMusicVocals"`
+	UserPresents        []UserPresent        `msgpack:"userPresents"`
+}
+
+// UserGamedata is the account's core progress. Deck is the DeckID of the active team in UserDecks; Coin is the soft
+// currency and VirtualCoin the virtual-live currency.
+type UserGamedata struct {
+	UserID      int64  `msgpack:"userId"`
+	Name        string `msgpack:"name"`
+	Rank        int    `msgpack:"rank"`
+	Exp         int    `msgpack:"exp"`
+	TotalExp    int    `msgpack:"totalExp"`
+	Coin        int    `msgpack:"coin"`
+	VirtualCoin int    `msgpack:"virtualCoin"`
+	Deck        int    `msgpack:"deck"`
+	LastLoginAt int64  `msgpack:"lastLoginAt"` // epoch milliseconds
+}
+
+// SuiteUserConfig is the account's full settings, a superset of the profile's UserConfig. DefaultMusicType is e.g.
+// "sekai"; the two NaOptout fields are "on" or "off".
+type SuiteUserConfig struct {
+	FriendRequestScope              string `msgpack:"friendRequestScope"`
+	DefaultMusicType                string `msgpack:"defaultMusicType"`
+	IsDisplayLoginStatus            bool   `msgpack:"isDisplayLoginStatus"`
+	NaOptoutAdvertisingType         string `msgpack:"naOptoutAdvertisingType"`
+	NaOptoutSupportAndAnalyticsType string `msgpack:"naOptoutSupportAndAnalyticsType"`
+}
+
+// UserChargedCurrency is the account's crystal balance, split into free and paid crystals.
+type UserChargedCurrency struct {
+	Free int `msgpack:"free"`
+	Paid int `msgpack:"paid"`
+
+	// PaidUnitPrices was empty on the sampled account, so its element shape is unverified; kept as raw maps.
+	PaidUnitPrices []map[string]any `msgpack:"paidUnitPrices"`
+}
+
+// UserTutorial is how far the account is through the tutorial; TutorialStatus is "start" on a new account.
+type UserTutorial struct {
+	TutorialStatus string `msgpack:"tutorialStatus"`
+}
+
+// SuiteUserCard is one owned card with its full progression, a superset of the profile's UserCard. CreatedAt is
+// epoch milliseconds.
+type SuiteUserCard struct {
+	UserID                int64             `msgpack:"userId"`
+	CardID                int               `msgpack:"cardId"`
+	Level                 int               `msgpack:"level"`
+	Exp                   int               `msgpack:"exp"`
+	TotalExp              int               `msgpack:"totalExp"`
+	SkillLevel            int               `msgpack:"skillLevel"`
+	SkillExp              int               `msgpack:"skillExp"`
+	TotalSkillExp         int               `msgpack:"totalSkillExp"`
+	MasterRank            int               `msgpack:"masterRank"`
+	DuplicateCount        int               `msgpack:"duplicateCount"`
+	DefaultImage          string            `msgpack:"defaultImage"`          // "original" or "special_training"
+	SpecialTrainingStatus string            `msgpack:"specialTrainingStatus"` // "not_doing" or "done"
+	Episodes              []UserCardEpisode `msgpack:"episodes"`
+	CreatedAt             int64             `msgpack:"createdAt"`
+}
+
+// UserCardEpisode is the read state of one of a card's side stories. ScenarioStatus is e.g. "unreleased" or
+// "can_not_read"; ScenarioStatusReasons says why it cannot be read yet, e.g. "unread_before_scenario".
+type UserCardEpisode struct {
+	CardEpisodeID         int      `msgpack:"cardEpisodeId"`
+	ScenarioStatus        string   `msgpack:"scenarioStatus"`
+	ScenarioStatusReasons []string `msgpack:"scenarioStatusReasons"`
+	IsNotSkipped          bool     `msgpack:"isNotSkipped"`
+}
+
+// SuiteUserCharacter is a character's rank with its exp, a superset of the profile's UserCharacter.
+type SuiteUserCharacter struct {
+	CharacterID   int `msgpack:"characterId"`
+	CharacterRank int `msgpack:"characterRank"`
+	Exp           int `msgpack:"exp"`
+	TotalExp      int `msgpack:"totalExp"`
+}
+
+// UserUnit is the account's rank with one unit. Unit is e.g. "idol", "street", "piapro", or "none".
+type UserUnit struct {
+	UserID   int64  `msgpack:"userId"`
+	Unit     string `msgpack:"unit"`
+	Rank     int    `msgpack:"rank"`
+	Exp      int    `msgpack:"exp"`
+	TotalExp int    `msgpack:"totalExp"`
+}
+
+// UserArea is one world area's state for the account.
+type UserArea struct {
+	AreaID         int            `msgpack:"areaId"`
+	UserAreaStatus UserAreaStatus `msgpack:"userAreaStatus"`
+
+	// ActionSets and AreaItems were empty on the sampled account, so their element shapes are unverified.
+	ActionSets []map[string]any `msgpack:"actionSets"`
+	AreaItems  []map[string]any `msgpack:"areaItems"`
+}
+
+// UserAreaStatus is whether an area is unlocked; Status is "released" or "unreleased". The server omits
+// UserAreaPlaylistStatus for areas without a playlist.
+type UserAreaStatus struct {
+	AreaID                 int                     `msgpack:"areaId"`
+	Status                 string                  `msgpack:"status"`
+	UserAreaPlaylistStatus *UserAreaPlaylistStatus `msgpack:"userAreaPlaylistStatus"`
+}
+
+// UserAreaPlaylistStatus is whether an area's playlist is unlocked; Status is "released" or "unreleased".
+type UserAreaPlaylistStatus struct {
+	AreaPlaylistID int    `msgpack:"areaPlaylistId"`
+	Status         string `msgpack:"status"`
+}
+
+// UserMusic is a song the account has unlocked.
+type UserMusic struct {
+	MusicID int `msgpack:"musicId"`
+}
+
+// UserMusicVocal is a vocal version of a song the account has unlocked.
+type UserMusicVocal struct {
+	MusicID      int `msgpack:"musicId"`
+	MusicVocalID int `msgpack:"musicVocalId"`
+}
+
+// UserPresent is an unclaimed item in the account's present box. ResourceType is e.g. "jewel", "coin", "card" or
+// "music". The server omits ResourceID for currencies, ResourceLevel for most items, and ExpiredAt for presents that
+// never expire, so those are pointers. Times are epoch milliseconds.
+type UserPresent struct {
+	PresentID        string `msgpack:"presentId"`
+	Seq              int64  `msgpack:"seq"`
+	ResourceType     string `msgpack:"resourceType"`
+	ResourceID       *int   `msgpack:"resourceId"`
+	ResourceLevel    *int   `msgpack:"resourceLevel"`
+	ResourceQuantity int    `msgpack:"resourceQuantity"`
+	Reason           string `msgpack:"reason"`
+	GrantedAt        int64  `msgpack:"grantedAt"`
+	ExpiredAt        *int64 `msgpack:"expiredAt"`
+}

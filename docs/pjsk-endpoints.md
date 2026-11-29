@@ -97,6 +97,35 @@ The response (`InvitationResponse`) has a single field, `userInvitations`, a lis
 
 **Unverified:** the fields of a `userInvitations` entry. The library keeps each entry as a raw map until one is observed.
 
+## Account state
+
+`GET suite/user/{selfId}`. Authenticated. **Verified** against the live server with a fresh account.
+
+`{selfId}` must be the signed-in account: a request for any other user id is answered with `403`, so this cannot read another player. The response (`SuiteUser`) is the same object registration returns in `updatedResources`: the account's whole state in one map. It is large even for a new account, about 12 MB as JSON, mostly `userCostume3dStatuses` (about 114,000 entries), `userCostume3dShopItems` (about 38,000) and `userMaterialExchanges` (about 4,300).
+
+The top level holds `now` (server clock, epoch milliseconds), `refreshableTypes`, and about 160 `user*` keys, one per game system. Most are arrays and were empty on the sampled account, so their element shapes are unknown. The keys whose shape was observed, and that the library decodes:
+
+| Field | Type | Holds |
+|---|---|---|
+| `userGamedata` | object | `userId`, `name`, `rank`, `exp`, `totalExp`, `coin`, `virtualCoin`, `deck` (the active `deckId`), `lastLoginAt` |
+| `userProfile` | object | `userId`, `profileImageType`; `word` and `twitterId` when set |
+| `userConfig` | object | `friendRequestScope`, `defaultMusicType`, `isDisplayLoginStatus`, `naOptoutAdvertisingType`, `naOptoutSupportAndAnalyticsType` |
+| `userChargedCurrency` | object | crystals: `free`, `paid`, `paidUnitPrices` (empty when sampled) |
+| `userTutorial` | object | `tutorialStatus`, `start` on a new account |
+| `userCards` | array | `userId`, `cardId`, `level`, `exp`, `totalExp`, `skillLevel`, `skillExp`, `totalSkillExp`, `masterRank`, `duplicateCount`, `defaultImage`, `specialTrainingStatus`, `createdAt`, `episodes` |
+| `userCards[].episodes` | array | `cardEpisodeId`, `scenarioStatus` (`unreleased`, `can_not_read`, …), `scenarioStatusReasons` (`unread_before_scenario`, `not_enough_release_condition`, …), `isNotSkipped` |
+| `userDecks` | array | `userId`, `deckId`, `name`, `leader`, `subLeader`, `member1` to `member5` (card ids) |
+| `userCharacters` | array | `characterId`, `characterRank`, `exp`, `totalExp` |
+| `userUnits` | array | `userId`, `unit` (`idol`, `street`, `piapro`, `none`, …), `rank`, `exp`, `totalExp` |
+| `userAreas` | array | `areaId`, `userAreaStatus` (`areaId`, `status`, and `userAreaPlaylistStatus` for areas with a playlist), `actionSets`, `areaItems` (both empty when sampled) |
+| `userMusics` | array | `musicId` |
+| `userMusicVocals` | array | `musicId`, `musicVocalId` |
+| `userPresents` | array | present box: `presentId`, `seq` (int64), `resourceType`, `resourceId` (omitted for currencies), `resourceLevel` (usually omitted), `resourceQuantity`, `reason`, `grantedAt`, `expiredAt` (omitted when it never expires) |
+
+`userCards`, `userConfig` and `userCharacters` carry more fields here than the same keys do in the profile response.
+
+**Unverified:** whether the server accepts a filter such as `?name=userCards` to return only some keys.
+
 ## Server status
 
 `GET system`. No account and no session: send no `X-Session-Token` and no asset or data versions. `X-Install-Id` is optional.
