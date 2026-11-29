@@ -229,6 +229,16 @@ type InvitationResponse struct {
 	UserInvitations []map[string]any `msgpack:"userInvitations"`
 }
 
+// AgeInfoResponse is the game's GET user/na/{self}/legal/ageinfo response: the birth date the account entered. The
+// date fields are nil for an account that never entered one, which gets only its user id back.
+type AgeInfoResponse struct {
+	UserID       int64 `msgpack:"userId"`
+	YearOfBirth  *int  `msgpack:"yearOfBirth"`
+	MonthOfBirth *int  `msgpack:"monthOfBirth"` // 1-12
+	DayOfBirth   *int  `msgpack:"dayOfBirth"`
+	Age          *int  `msgpack:"age"` // in whole years, as the server computes it now
+}
+
 // InformationResponse is the game's GET information response: every in-game notice, past, current and scheduled.
 // It needs no sign-in.
 type InformationResponse struct {

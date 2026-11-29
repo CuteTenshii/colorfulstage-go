@@ -97,6 +97,26 @@ The response (`InvitationResponse`) has a single field, `userInvitations`, a lis
 
 **Unverified:** the fields of a `userInvitations` entry. The library keeps each entry as a raw map until one is observed.
 
+## Age record
+
+`GET user/na/{selfId}/legal/ageinfo`. Authenticated.
+
+The age the server keeps for the account, most likely for age-based spending rules. The `na` segment is part of the route: `GET user/{selfId}/legal/ageinfo` is answered with `404`. `{selfId}` must be the signed-in account: another player's id is answered with `403`.
+
+The response (`AgeInfoResponse`), **verified** by decrypting a real account's response:
+
+| Field | Type | Holds |
+|---|---|---|
+| `userId` | int64 | the account |
+| `yearOfBirth` | int | sent as uint16 |
+| `monthOfBirth` | int | 1–12 |
+| `dayOfBirth` | int | |
+| `age` | int | whole years, computed by the server |
+
+An account that never entered a birth date gets only `userId`; the library leaves the other four nil.
+
+**Unverified:** what `na` selects (probably the North America region), and the request that sets the birth date.
+
 ## Account state
 
 `GET suite/user/{selfId}`. Authenticated. **Verified** against the live server with a fresh account.
