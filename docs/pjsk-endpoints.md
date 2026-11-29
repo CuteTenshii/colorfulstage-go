@@ -124,7 +124,20 @@ The top level holds `now` (server clock, epoch milliseconds), `refreshableTypes`
 
 `userCards`, `userConfig` and `userCharacters` carry more fields here than the same keys do in the profile response.
 
-**Unverified:** whether the server accepts a filter such as `?name=userCards` to return only some keys.
+### Partial reads
+
+Two optional query parameters, seen on a real client request, narrow the response. **Verified** against the live server.
+
+| Parameter | Effect |
+|---|---|
+| `isForceAllReload` | `false` makes the read partial. Left out or `true`, the read is full and `name` is ignored |
+| `name` | in a partial read, adds one section. Repeat it (`name=a&name=b`) or comma-separate it (`name=a,b`) for several; mixing the two forms in one URL dropped some names |
+
+A partial read always returns a base set of 14 keys, about 1 MB instead of 12: `now`, `refreshableTypes`, `unreadUserTopics`, `userBillingRefunds`, `userGachaCeilExchanges`, `userHomeBanners`, `userHomeBillingShopDailyRandomItems`, `userInformations`, `userMaterialExchanges`, `userPresents`, `userRankMatchResult`, `userRecommendgls`, `userUnprocessedOrders`, `userViewableAppeal`. Those are nearly the same keys as the home refresh's `updatedResources`, with the same shapes. The full read carries them too.
+
+A `name` value is the section's key in **singular** snake_case: `user_card` for `userCards`, `user_deck` for `userDecks`, `user_subscription` for `userSubscriptions`, and `user_gamedata` or `user_profile` for keys already singular. A plural (`user_cards`), camelCase (`userCards`), unknown, or empty name is silently ignored and the request still succeeds. The client's own request was `?isForceAllReload=false&name=user_subscription`; `userSubscriptions` was empty on the sampled account.
+
+**Unverified:** which names exist beyond those tested: `user_gamedata`, `user_profile`, `user_config`, `user_charged_currency`, `user_tutorial`, `user_card`, `user_deck`, `user_character`, `user_unit`, `user_area`, `user_music`, `user_music_vocal`, `user_subscription`.
 
 ## Home refresh
 

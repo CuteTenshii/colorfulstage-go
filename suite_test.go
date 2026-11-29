@@ -16,8 +16,8 @@ func intptr(n int) *int { return &n }
 func int64ptr(n int64) *int64 { return &n }
 
 // serveSuite fakes sign-in plus suite/user/{id}, answering 403 for any id other than ownID as the real server does.
-// It records each suite path requested.
-func serveSuite(t *testing.T, ownID string, suite SuiteResponse, paths *[]string) *Client {
+// It records each suite request's path and query.
+func serveSuite(t *testing.T, ownID string, suite any, paths *[]string) *Client {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/user/", func(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +29,7 @@ func serveSuite(t *testing.T, ownID string, suite SuiteResponse, paths *[]string
 		reply(t, w, userAuthResponse{SessionToken: "sess", AssetVersion: "live-asset", DataVersion: "live-data"})
 	})
 	mux.HandleFunc("/suite/user/", func(w http.ResponseWriter, r *http.Request) {
-		*paths = append(*paths, r.URL.Path)
+		*paths = append(*paths, r.URL.RequestURI())
 		if r.Method != http.MethodGet || r.URL.Path != "/suite/user/"+ownID {
 			w.WriteHeader(http.StatusForbidden)
 			return
@@ -44,19 +44,19 @@ func serveSuite(t *testing.T, ownID string, suite SuiteResponse, paths *[]string
 func TestGetSuiteRequestsOwnAccountAndDecodes(t *testing.T) {
 	want := SuiteResponse{
 		Now: 1795906570643,
-		UserGamedata: UserGamedata{
+		UserGamedata: &UserGamedata{
 			UserID: 100000000000001, Name: "Miku", Rank: 12, Exp: 30, TotalExp: 900,
 			Coin: 5000, VirtualCoin: 20, Deck: 1, LastLoginAt: 1795884220050,
 		},
-		UserProfile: UserProfile{UserID: 100000000000001, ProfileImageType: "leader"},
-		UserConfig: SuiteUserConfig{
+		UserProfile: &UserProfile{UserID: 100000000000001, ProfileImageType: "leader"},
+		UserConfig: &SuiteUserConfig{
 			FriendRequestScope: "all", DefaultMusicType: "sekai", IsDisplayLoginStatus: true,
 			NaOptoutAdvertisingType: "on", NaOptoutSupportAndAnalyticsType: "off",
 		},
-		UserChargedCurrency: UserChargedCurrency{
+		UserChargedCurrency: &UserChargedCurrency{
 			Free: 300, Paid: 120, PaidUnitPrices: []map[string]any{{"price": "1.99"}},
 		},
-		UserTutorial: UserTutorial{TutorialStatus: "start"},
+		UserTutorial: &UserTutorial{TutorialStatus: "start"},
 		UserCards: []SuiteUserCard{{
 			UserID: 100000000000001, CardID: 81, Level: 20, Exp: 10, TotalExp: 400, SkillLevel: 2, SkillExp: 5,
 			TotalSkillExp: 50, MasterRank: 1, DuplicateCount: 1, DefaultImage: "original",
@@ -139,5 +139,46 @@ func TestGetSuiteNotConfigured(t *testing.T) {
 
 	if _, err := c.GetSuite(context.Background()); err != ErrNotConfigured {
 		t.Errorf("err = %v, want ErrNotConfigured", err)
+	}
+}
+
+func TestGetSuitePartialSendsNamesAndDecodes(t *testing.T) {
+	want := SuiteResponse{
+		Now:                 1795906570643,
+		UserRankMatchResult: &UserRankMatchResult{LiveStatus: "none"},
+		UserViewableAppeal:  &UserViewableAppeal{AppealIDs: []int{1}},
+		UserGamedata:        &UserGamedata{UserID: 100000000000001, Name: "Miku", Rank: 12},
+		UserSubscriptions:   []map[string]any{},
+	}
+	var paths []string
+	c := serveSuite(t, "100000000000001", want, &paths)
+
+	got, err := c.GetSuite(context.Background(), SuiteKeyUserGamedata, SuiteKeyUserSubscriptions)
+	if err != nil {
+		t.Fatalf("GetSuite: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("suite = %+v, want %+v", got, want)
+	}
+	wantURI := "/suite/user/100000000000001?isForceAllReload=false&name=user_gamedata&name=user_subscription"
+	if !reflect.DeepEqual(paths, []string{wantURI}) {
+		t.Errorf("suite requests = %q, want %q", paths, wantURI)
+	}
+}
+
+// A partial read leaves out the sections not requested; they must decode as nil, not as zero values.
+func TestGetSuitePartialLeavesUnrequestedNil(t *testing.T) {
+	var paths []string
+	c := serveSuite(t, "100000000000001", map[string]any{"now": int64(1), "userCards": []any{}}, &paths)
+
+	got, err := c.GetSuite(context.Background(), SuiteKeyUserCards)
+	if err != nil {
+		t.Fatalf("GetSuite: %v", err)
+	}
+	if got.UserGamedata != nil || got.UserProfile != nil || got.UserConfig != nil || got.UserTutorial != nil {
+		t.Errorf("unrequested sections decoded non-nil: %+v", got)
+	}
+	if got.UserCards == nil {
+		t.Error("UserCards = nil, want an empty slice for a section sent empty")
 	}
 }

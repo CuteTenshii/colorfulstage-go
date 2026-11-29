@@ -254,16 +254,30 @@ type Information struct {
 	BannerAssetbundleName *string `msgpack:"bannerAssetbundleName"`
 }
 
-// SuiteResponse is the game's GET suite/user/{selfId} response: the signed-in account's full state. The server sends
+// SuiteResponse is the game's GET suite/user/{selfId} response: the signed-in account's state. A full read carries
 // about 160 user* keys; only those whose shape has been observed are decoded here, the rest are dropped (use Call to
-// read them raw).
+// read them raw). A partial read carries the base set (Now through UserViewableAppeal) plus the keys requested, so
+// every other field is nil there; a full read fills them all. UserSubscriptions was empty on the sampled account, so
+// its element shape is unverified.
 type SuiteResponse struct {
-	Now                 int64                `msgpack:"now"` // server clock, epoch milliseconds
-	UserGamedata        UserGamedata         `msgpack:"userGamedata"`
-	UserProfile         UserProfile          `msgpack:"userProfile"`
-	UserConfig          SuiteUserConfig      `msgpack:"userConfig"`
-	UserChargedCurrency UserChargedCurrency  `msgpack:"userChargedCurrency"`
-	UserTutorial        UserTutorial         `msgpack:"userTutorial"`
+	Now                    int64                   `msgpack:"now"` // epoch milliseconds
+	UserPresents           []UserPresent           `msgpack:"userPresents"`
+	UserInformations       []Information           `msgpack:"userInformations"`
+	UnreadUserTopics       []UserTopic             `msgpack:"unreadUserTopics"`
+	UserHomeBanners        []UserHomeBanner        `msgpack:"userHomeBanners"`
+	UserRecommendgls       []UserRecommendgl       `msgpack:"userRecommendgls"`
+	UserGachaCeilExchanges []UserGachaCeilExchange `msgpack:"userGachaCeilExchanges"`
+	UserMaterialExchanges  []UserMaterialExchange  `msgpack:"userMaterialExchanges"`
+	//nolint:lll // the field mirrors the game's key, which alone nearly fills the line.
+	UserHomeBillingShopDailyRandomItems []UserHomeBillingShopDailyRandomItem `msgpack:"userHomeBillingShopDailyRandomItems"`
+	UserRankMatchResult                 *UserRankMatchResult                 `msgpack:"userRankMatchResult"`
+	UserViewableAppeal                  *UserViewableAppeal                  `msgpack:"userViewableAppeal"`
+
+	UserGamedata        *UserGamedata        `msgpack:"userGamedata"`
+	UserProfile         *UserProfile         `msgpack:"userProfile"`
+	UserConfig          *SuiteUserConfig     `msgpack:"userConfig"`
+	UserChargedCurrency *UserChargedCurrency `msgpack:"userChargedCurrency"`
+	UserTutorial        *UserTutorial        `msgpack:"userTutorial"`
 	UserCards           []SuiteUserCard      `msgpack:"userCards"`
 	UserDecks           []UserDeck           `msgpack:"userDecks"`
 	UserCharacters      []SuiteUserCharacter `msgpack:"userCharacters"`
@@ -271,7 +285,7 @@ type SuiteResponse struct {
 	UserAreas           []UserArea           `msgpack:"userAreas"`
 	UserMusics          []UserMusic          `msgpack:"userMusics"`
 	UserMusicVocals     []UserMusicVocal     `msgpack:"userMusicVocals"`
-	UserPresents        []UserPresent        `msgpack:"userPresents"`
+	UserSubscriptions   []map[string]any     `msgpack:"userSubscriptions"`
 }
 
 // UserGamedata is the account's core progress. Deck is the DeckID of the active team in UserDecks; Coin is the soft
