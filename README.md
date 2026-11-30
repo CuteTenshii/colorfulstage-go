@@ -41,6 +41,7 @@ The client exposes:
 - `StartLive(ctx, live)` opens a solo live with the song, difficulty, vocal, deck and boosts in `StartLiveRequest`, and returns its `UserLiveID` and the skill order (`StartLiveResponse`). It spends nothing.
 - `FinishLive(ctx, userLiveID, result)` submits a play's result, the counts and combo in `FinishLiveRequest`, by the `UserLiveID` from `StartLive`, and returns the rank, rewards and exp gains (`FinishLiveResponse`), with the account state the play changed. The boosts the start reserved are charged here.
 - `UnlockLiveResultVoice(ctx, userLiveID, voiceGroupID)` adds the voice line spoken on a solo live's results screen to the account's voice archive (`LiveResultVoiceResponse`). The client sends it after the result.
+- `StartAdReward(ctx, adRewardID)` and `ClaimAdReward(ctx, adRewardID, shopItemID)` run a rewarded ad: the first records that the ad began (`UserAdRewardGl`), the second claims its shop item once it has finished, and returns what was obtained (`ClaimAdRewardResponse`).
 - `GetAgeInfo(ctx)` reads the birth date the signed-in account entered, and its age (`AgeInfoResponse`). The date fields are nil if none was entered. The server refuses it for any other account.
 - `SetProfileHonors(ctx, honors...)` replaces the titles the signed-in account displays on its profile (`ProfileHonorResponse`). With no honors it clears them all.
 - `SetLoginStatus(ctx, status)` tells the server where in the game the signed-in account is, such as `LoginStatusOwnMySekai`, which its friends see in their friend list.
@@ -100,7 +101,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## Errors
 
-`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `GetAgeInfo`, `SetProfileHonors`, `SetLoginStatus`, `SendFriendRequest`, `CancelFriendRequest`, `AcceptFriendRequest`, `BlockUser`, `UnblockUser`, `GetModuleMaintenance`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `StartAdReward`, `ClaimAdReward`, `GetAgeInfo`, `SetProfileHonors`, `SetLoginStatus`, `SendFriendRequest`, `CancelFriendRequest`, `AcceptFriendRequest`, `BlockUser`, `UnblockUser`, `GetModuleMaintenance`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
 
 ## The build it targets
 

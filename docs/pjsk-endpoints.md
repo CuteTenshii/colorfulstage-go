@@ -177,6 +177,44 @@ Failures, observed live:
 | an unknown topic id | `409` |
 | another player's id in the path | `403` |
 
+## Rewarded ads
+
+Two calls on `user/{selfId}/ad-reward-gl/{adRewardId}`, both authenticated. **Verified** by decrypting a real client's requests and responses for ad `6`, which unlocked a song, and ad `8`, the game's "Auto-play today" ad, which grants no shop item.
+
+### Start
+
+`POST`, sent when the ad begins. The body is `{"gameCharacterId": nil}`; what a non-nil character selects is **unverified**. The library sends it as `StartAdReward`.
+
+The response is the ad's state (`UserAdRewardGl`), with `lastPlayStartAt` set to now:
+
+| Field | Type | Holds |
+|---|---|---|
+| `id` | int | the ad, as in the path |
+| `lastPlayStartAt` | int64 | epoch milliseconds |
+| `lastRewardedAt` | int64 | epoch milliseconds; omitted until the first claim |
+| `dailyCount` | int | claims today: `0` at the start, `1` after the claim |
+
+### Claim
+
+`PUT`, sent once the ad has finished. The body is `{"shopItemId": 10981}`: the shop item the ad grants. An ad with no shop item, such as ad `8` ("Auto-play today"), is claimed with `{"shopItemId": -1}` (`AdRewardNoShopItem`); its `obtainedRewards` is empty and `updatedResources` holds only the base keys, `userBeginnerMissionV2s` and `userAdRewardGls`. The library sends it as `ClaimAdReward`.
+
+The response (`ClaimAdRewardResponse`) has two fields:
+
+| Field | Type | Holds |
+|---|---|---|
+| `obtainedRewards` | array | `resourceType`, `resourceId`, `quantity`: `music` `584` in the sample |
+| `updatedResources` | object | the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s` and the keys below |
+
+| Field | Type | Holds |
+|---|---|---|
+| `userMusics` | array | `musicId`: every unlocked song, the new one included |
+| `userMusicVocals` | array | `musicId`, `musicVocalId`: every unlocked vocal |
+| `userShops` | array | `shopId`, `userShopItems` (`shopItemId`, `status` `sale` or `sold_out`, `level` on some items). The claimed item is `sold_out` |
+| `userMissionStatuses` | array | `missionType` (`beginner_mission_v2`, `honor_mission`, `live_mission`, `panel_mission`, `weekly_mission_gl`), `missionId`, `missionStatus` (`achieved`, `received`) |
+| `userAdRewardGls` | array | every ad's state, as in the start response |
+
+**Unverified:** where the client gets the ad ids and their shop items, the daily limit, and what the server answers for a claim with no start, a second claim, or the wrong shop item.
+
 ## Solo live
 
 A solo live is three calls: a start when the song is picked, a result when it ends, and a voice unlock on the results screen. **Verified** by decrypting one real client play of all three, with the request and response of each. `{selfId}` must be the signed-in account in each. The library wraps them as `StartLive`, `FinishLive` and `UnlockLiveResultVoice`.

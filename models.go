@@ -285,6 +285,53 @@ type AgeInfoResponse struct {
 	Age          *int  `msgpack:"age"` // in whole years, as the server computes it now
 }
 
+// startAdRewardRequest is the body of POST user/{self}/ad-reward-gl/{id}. The client sends gameCharacterId as nil.
+type startAdRewardRequest struct {
+	GameCharacterID *int `msgpack:"gameCharacterId"`
+}
+
+// claimAdRewardRequest is the body of PUT user/{self}/ad-reward-gl/{id}.
+type claimAdRewardRequest struct {
+	ShopItemID int `msgpack:"shopItemId"`
+}
+
+// UserAdRewardGl is the account's state for one rewarded ad. DailyCount is how many times it was claimed today;
+// LastRewardedAt is nil until the first claim. Times are epoch milliseconds.
+type UserAdRewardGl struct {
+	ID              int    `msgpack:"id"`
+	LastPlayStartAt int64  `msgpack:"lastPlayStartAt"`
+	LastRewardedAt  *int64 `msgpack:"lastRewardedAt"`
+	DailyCount      int    `msgpack:"dailyCount"`
+}
+
+// ClaimAdRewardResponse is the game's PUT user/{selfId}/ad-reward-gl/{id} response: what the ad granted, and the
+// account state it changed, such as the shop item now sold out and the song it unlocked.
+type ClaimAdRewardResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+	ObtainedRewards  []LiveReward         `msgpack:"obtainedRewards"`
+}
+
+// UserShop is the account's view of one in-game shop: the state of each of its items.
+type UserShop struct {
+	ShopID        int            `msgpack:"shopId"`
+	UserShopItems []UserShopItem `msgpack:"userShopItems"`
+}
+
+// UserShopItem is one shop item's state; Status is "sale" or "sold_out". Level is sent only for some items.
+type UserShopItem struct {
+	ShopItemID int    `msgpack:"shopItemId"`
+	Status     string `msgpack:"status"`
+	Level      *int   `msgpack:"level"`
+}
+
+// UserMissionStatus is one mission's state. MissionType is e.g. "beginner_mission_v2", "honor_mission",
+// "live_mission", "panel_mission" or "weekly_mission_gl"; MissionStatus is "achieved" or "received".
+type UserMissionStatus struct {
+	MissionType   string `msgpack:"missionType"`
+	MissionID     int    `msgpack:"missionId"`
+	MissionStatus string `msgpack:"missionStatus"`
+}
+
 // ProfileHonor is one title to display, as sent to SetProfileHonors. It carries UserProfileHonor's fields in the
 // order the game client sends them; an ordinary honor has ProfileHonorType "normal" and BondsHonorViewType "none".
 type ProfileHonor struct {
@@ -718,7 +765,7 @@ type UserLivePoint struct {
 	LiveMissionPeriodID     int `msgpack:"liveMissionPeriodId"`
 }
 
-// LiveReward is one item a live granted. The server omits ResourceID for currencies such as "coin".
+// LiveReward is one item a live or a rewarded ad granted. The server omits ResourceID for currencies such as "coin".
 type LiveReward struct {
 	ResourceType string `msgpack:"resourceType"`
 	ResourceID   *int   `msgpack:"resourceId"`
@@ -782,6 +829,11 @@ type HomeUpdatedResources struct {
 	UserEventMissions                   []UserEventMission                   `msgpack:"userEventMissions"`
 	UserLiveMissions                    []UserLiveMission                    `msgpack:"userLiveMissions"`
 	UserWeeklyMissionGls                []UserWeeklyMissionGl                `msgpack:"userWeeklyMissionGls"`
+	UserMusics                          []UserMusic                          `msgpack:"userMusics"`
+	UserMusicVocals                     []UserMusicVocal                     `msgpack:"userMusicVocals"`
+	UserShops                           []UserShop                           `msgpack:"userShops"`
+	UserMissionStatuses                 []UserMissionStatus                  `msgpack:"userMissionStatuses"`
+	UserAdRewardGls                     []UserAdRewardGl                     `msgpack:"userAdRewardGls"`
 
 	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
 	UserFriends           []UserFriend     `msgpack:"userFriends"`
