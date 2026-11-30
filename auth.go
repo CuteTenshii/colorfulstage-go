@@ -88,7 +88,7 @@ func (c *Client) saveToStore(ctx context.Context, s session) {
 	}
 }
 
-// authenticate signs the service account in and returns the session. It does not cache; the caller stores it.
+// authenticate signs the account in and returns the session. It does not cache; the caller stores it.
 func (c *Client) authenticate(ctx context.Context) (session, error) {
 	credential, err := credentialJWT(c.credential, c.userID)
 	if err != nil {

@@ -11,8 +11,7 @@ import (
 const integrityReportPath = "a0030f53-41e9-4b52-a8a4-993b807d5869"
 
 // ReportDeviceIntegrity sends the device-integrity report the game client posts, stating a clean device: no jailbreak,
-// root, emulator, debugger, overlay or GameGuardian. The server answers it with an empty 200. Returns
-// ErrNotConfigured when the service account is unset.
+// root, emulator, debugger, overlay or GameGuardian. The server answers it with an empty 200.
 func (c *Client) ReportDeviceIntegrity(ctx context.Context) error {
 	payload, err := json.Marshal(integrityClaims{})
 	if err != nil {

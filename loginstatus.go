@@ -16,7 +16,7 @@ const (
 )
 
 // SetLoginStatus reports where in the game the signed-in account is, which its friends then see. The server answers
-// with an empty map. Returns ErrNotConfigured when the service account is unset.
+// with an empty map.
 func (c *Client) SetLoginStatus(ctx context.Context, status LoginStatus) error {
 	path := "user/" + c.userID + "/login-status"
 	return c.Call(ctx, http.MethodPut, path, loginStatusRequest{LoginStatus: string(status)}, nil)

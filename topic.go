@@ -7,8 +7,7 @@ import (
 )
 
 // ReadTopic marks one of the signed-in account's unread topics (the TopicID of a UserTopic) as read, and returns the
-// account's base state without it. The server answers an unknown or already-read topic with 409. Returns
-// ErrNotConfigured when the service account is unset.
+// account's base state without it. The server answers an unknown or already-read topic with 409.
 func (c *Client) ReadTopic(ctx context.Context, topicID int) (ReadTopicResponse, error) {
 	path := "user/" + c.userID + "/topic/" + strconv.Itoa(topicID)
 

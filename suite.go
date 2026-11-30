@@ -33,7 +33,7 @@ const (
 //
 // With no keys it is a full read, every section at once (several MB even for a new account). With keys it is a
 // partial read: the server returns the small base set of home-screen sections plus the sections named, which costs
-// about a tenth as much. Returns ErrNotConfigured when the service account is unset.
+// about a tenth as much.
 func (c *Client) GetSuite(ctx context.Context, keys ...SuiteKey) (SuiteResponse, error) {
 	path := "suite/user/" + c.userID
 	if len(keys) > 0 {

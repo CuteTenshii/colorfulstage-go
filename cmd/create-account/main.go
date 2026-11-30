@@ -36,7 +36,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Fprintln(os.Stderr, "Account created. Configure the service account with:")
+	fmt.Fprintln(os.Stderr, "Account created. Configure the client with:")
 	fmt.Printf("PJSK_CREDENTIAL=%s\n", reg.Credential)
 	fmt.Printf("PJSK_DEVICE_ID=%s\n", *deviceID)
 }

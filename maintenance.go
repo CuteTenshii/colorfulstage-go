@@ -17,8 +17,7 @@ const (
 )
 
 // GetModuleMaintenance reports whether one game module is under maintenance while the rest of the game stays up. A
-// whole-server maintenance still fails with ErrMaintenance. Returns ErrNotConfigured when the service account is
-// unset.
+// whole-server maintenance still fails with ErrMaintenance.
 func (c *Client) GetModuleMaintenance(
 	ctx context.Context, module ModuleMaintenanceType,
 ) (ModuleMaintenanceResponse, error) {

@@ -52,7 +52,6 @@ func LightRefreshTypes() []RefreshableType {
 // FullRefreshTypes, matching the game client's full refresh; otherwise it sends exactly the types given (see
 // LightRefreshTypes for the client's lighter set). It writes account state: a refresh that requests
 // RefreshLoginBonus claims the day's login bonus. The server answers any other user id with 403, so it takes none.
-// Returns ErrNotConfigured when the service account is unset.
 func (c *Client) HomeRefresh(ctx context.Context, types ...RefreshableType) (HomeRefreshResponse, error) {
 	if len(types) == 0 {
 		types = FullRefreshTypes()

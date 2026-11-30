@@ -14,7 +14,6 @@ const FriendRequestLocationIDSearch FriendRequestLocation = "id_search"
 
 // SendFriendRequest sends the player opponentID a friend request carrying message, reported as sent from location,
 // and returns the account state it changed, including the friend list with the new request as "sent_request".
-// Returns ErrNotConfigured when the service account is unset.
 func (c *Client) SendFriendRequest(
 	ctx context.Context, opponentID int64, message string, location FriendRequestLocation,
 ) (FriendResponse, error) {
@@ -28,8 +27,7 @@ func (c *Client) SendFriendRequest(
 }
 
 // CancelFriendRequest withdraws the pending friend request the signed-in account sent to opponentID, and returns the
-// account state it changed, including the friend list as it stands afterwards. Returns ErrNotConfigured when the
-// service account is unset.
+// account state it changed, including the friend list as it stands afterwards.
 func (c *Client) CancelFriendRequest(ctx context.Context, opponentID int64) (FriendResponse, error) {
 	var resp FriendResponse
 	path := c.friendPath(opponentID) + "?type=cancel_friend_request"
@@ -41,7 +39,7 @@ func (c *Client) CancelFriendRequest(ctx context.Context, opponentID int64) (Fri
 
 // AcceptFriendRequest accepts the pending friend request opponentID sent to the signed-in account, and returns the
 // account state it changed, including the friend list with opponentID now a "friend". The client sends an encrypted
-// empty body, which emptyBody reproduces. Returns ErrNotConfigured when the service account is unset.
+// empty body, which emptyBody reproduces.
 func (c *Client) AcceptFriendRequest(ctx context.Context, opponentID int64) (FriendResponse, error) {
 	var resp FriendResponse
 	if err := c.Call(ctx, http.MethodPut, c.friendPath(opponentID), emptyBody{}, &resp); err != nil {
@@ -51,7 +49,7 @@ func (c *Client) AcceptFriendRequest(ctx context.Context, opponentID int64) (Fri
 }
 
 // BlockUser blocks the player opponentID for the signed-in account, and returns the account state it changed,
-// including the block list with the new entry. Returns ErrNotConfigured when the service account is unset.
+// including the block list with the new entry.
 func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {
 	req := blockRequest{UserID: wireUserID(c.userID), OpponentUserID: wireUserID(strconv.FormatInt(opponentID, 10))}
 
@@ -63,7 +61,7 @@ func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse
 }
 
 // UnblockUser lifts the signed-in account's block on opponentID, and returns the account state it changed, including
-// the block list without it. Returns ErrNotConfigured when the service account is unset.
+// the block list without it.
 func (c *Client) UnblockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {
 	var resp BlockResponse
 	if err := c.Call(ctx, http.MethodDelete, c.blockPath(opponentID), nil, &resp); err != nil {

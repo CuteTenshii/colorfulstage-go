@@ -41,17 +41,18 @@ const (
 )
 
 var (
-	// ErrNotConfigured means the account credentials needed for the call are unset.
-	ErrNotConfigured = errors.New("colorfulstage: service account is not configured")
-	// ErrNotFound means the game has no player with that id.
-	ErrNotFound = errors.New("colorfulstage: player not found")
+	// ErrNotConfigured is what every call that needs the account returns, before sending anything, when Config lacks
+	// the Credential or DeviceID. GetSystem and GetInformation need neither, and Register needs only DeviceID.
+	ErrNotConfigured = errors.New("colorfulstage: no account configured")
+	// ErrNotFound means the game answered 404: no such player, live, or other resource the path names.
+	ErrNotFound = errors.New("colorfulstage: not found")
 	// ErrRateLimited means the game API throttled the request.
 	ErrRateLimited = errors.New("colorfulstage: rate limited")
 	// ErrMaintenance means the game servers are under maintenance.
 	ErrMaintenance = errors.New("colorfulstage: game servers under maintenance")
 )
 
-// Config holds the service-account identity. Credential is the credential JWT (from registration or auth); it carries
+// Config holds the account identity. Credential is the credential JWT (from registration or auth); it carries
 // the user id, so there is no separate UserID field. The build, crypto and device are pinned in the library's
 // constants and the asset/data versions come from the auth response, so neither is configured here.
 type Config struct {
@@ -71,7 +72,7 @@ type SessionStore interface {
 	Clear(ctx context.Context)
 }
 
-// Client talks to the game API as one service account. It is safe for concurrent use.
+// Client talks to the game API as one game account. It is safe for concurrent use.
 type Client struct {
 	cfg        Config
 	store      SessionStore
