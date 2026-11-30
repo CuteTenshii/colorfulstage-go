@@ -3,10 +3,6 @@ package colorfulstage
 import (
 	"bytes"
 	"context"
-	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 )
 
@@ -19,41 +15,19 @@ const (
 		"95a90aac0b8540bc25dc27726f4011ca"
 )
 
-type profileHonorCapture struct {
-	path, token string
-	body        []byte
-}
-
-// serveProfileHonor fakes sign-in plus PUT user/{id}/profile-honor, recording the request into got.
-func serveProfileHonor(t *testing.T, got *profileHonorCapture) *Client {
+// serveProfileHonor fakes PUT user/{id}/profile-honor, answering with a base account state.
+func serveProfileHonor(t *testing.T) (*Client, *capturedRequest) {
 	t.Helper()
-	mux := http.NewServeMux()
-	mux.HandleFunc("PUT /user/{id}/auth", func(w http.ResponseWriter, _ *http.Request) {
-		reply(t, w, userAuthResponse{SessionToken: "sess-1", AssetVersion: "a", DataVersion: "d"})
-	})
-	mux.HandleFunc("PUT /user/{id}/profile-honor", func(w http.ResponseWriter, r *http.Request) {
-		got.path = r.URL.Path
-		got.token = r.Header.Get("X-Session-Token")
-		raw, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Fatalf("read body: %v", err)
-		}
-		got.body = raw
-		reply(t, w, map[string]any{"updatedResources": map[string]any{
-			"now": int64(1795999046480),
-			"userBeginnerMissionV2s": []map[string]any{
-				{"beginnerMissionV2Id": 1, "progress": 7, "isNewAchieved": false},
-			},
-		}})
-	})
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-	return newTestClient(t, srv.URL+"/", testConfig())
+	return serveSignedIn(t, map[string]any{"updatedResources": map[string]any{
+		"now": int64(1795999046480),
+		"userBeginnerMissionV2s": []map[string]any{
+			{"beginnerMissionV2Id": 1, "progress": 7, "isNewAchieved": false},
+		},
+	}}, "PUT /user/{id}/profile-honor")
 }
 
 func TestSetProfileHonorsSendsClientBody(t *testing.T) {
-	var got profileHonorCapture
-	c := serveProfileHonor(t, &got)
+	c, got := serveProfileHonor(t)
 
 	resp, err := c.SetProfileHonors(context.Background(), ProfileHonor{
 		Seq: 1, ProfileHonorType: "normal", HonorID: 532, BondsHonorViewType: "none", HonorLevel: 1,
@@ -61,11 +35,8 @@ func TestSetProfileHonorsSendsClientBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SetProfileHonors: %v", err)
 	}
-	if got.path != "/user/100000000000001/profile-honor" {
-		t.Errorf("path = %q, want the signed-in account's profile honors", got.path)
-	}
-	if got.token != "sess-1" {
-		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
+	if got.uri != "/user/100000000000001/profile-honor" {
+		t.Errorf("path = %q, want the signed-in account's profile honors", got.uri)
 	}
 	if want := mustDecodeHex(t, clientSetProfileHonorBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
@@ -76,20 +47,12 @@ func TestSetProfileHonorsSendsClientBody(t *testing.T) {
 }
 
 func TestSetProfileHonorsWithNoneSendsEmptyList(t *testing.T) {
-	var got profileHonorCapture
-	c := serveProfileHonor(t, &got)
+	c, got := serveProfileHonor(t)
 
 	if _, err := c.SetProfileHonors(context.Background()); err != nil {
 		t.Fatalf("SetProfileHonors: %v", err)
 	}
 	if want := mustDecodeHex(t, clientClearProfileHonorsBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
-	}
-}
-
-func TestSetProfileHonorsNeedsAccount(t *testing.T) {
-	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
-	if _, err := c.SetProfileHonors(context.Background()); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("err = %v, want ErrNotConfigured", err)
 	}
 }

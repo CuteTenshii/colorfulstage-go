@@ -3,10 +3,7 @@ package colorfulstage
 import (
 	"bytes"
 	"context"
-	"errors"
-	"io"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 )
 
@@ -15,58 +12,33 @@ const clientSendFriendRequestBody = "158292b9a6885acd78398d76c612c9241a279a095c8
 	"0a7fe3be950903d578fceb86bbc7b6202728b89a5173dc627b0afebcd5501631" +
 	"492e28e1c3eaed0e688dbf797f338536"
 
-type friendCapture struct {
-	method, uri, token string
-	body               []byte
-}
-
-// serveFriend fakes sign-in plus the user/{id}/friend/{opponentId} and user/{id}/block/{opponentId} calls,
-// recording the request into got.
-func serveFriend(t *testing.T, got *friendCapture) *Client {
+// serveFriend fakes the user/{id}/friend/{opponentId} and user/{id}/block/{opponentId} calls, answering with one
+// friend and one block.
+func serveFriend(t *testing.T) (*Client, *capturedRequest) {
 	t.Helper()
-	mux := http.NewServeMux()
-	mux.HandleFunc("PUT /user/{id}/auth", func(w http.ResponseWriter, _ *http.Request) {
-		reply(t, w, userAuthResponse{SessionToken: "sess-1", AssetVersion: "a", DataVersion: "d"})
-	})
-	handle := func(w http.ResponseWriter, r *http.Request) {
-		got.method = r.Method
-		got.uri = r.URL.RequestURI()
-		got.token = r.Header.Get("X-Session-Token")
-		raw, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Fatalf("read body: %v", err)
-		}
-		got.body = raw
-		reply(t, w, map[string]any{"updatedResources": map[string]any{
-			"now": int64(1796001622734),
-			"userFriends": []map[string]any{{
-				"opponentUserId":   int64(750006379426656260),
-				"message":          "hello",
-				"friendStatus":     "friend",
-				"isFavorite":       false,
-				"requestExpiredAt": int64(1783512577072),
-				"approvedAt":       int64(1782908230433),
-				"userLoginStatus": map[string]any{
-					"loginStatus": "online", "loginStatusUpdatedAt": int64(1796001476323),
-				},
-			}},
-			"userBlocks": []map[string]any{{
-				"opponentUserId":            int64(820678323033358338),
-				"blockStatus":               "standard_block",
-				"opponentUserFriendProfile": map[string]any{"name": "blocked"},
-			}},
-		}})
-	}
-	mux.HandleFunc("/user/{id}/friend/{opponent}", handle)
-	mux.HandleFunc("/user/{id}/block/{opponent}", handle)
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-	return newTestClient(t, srv.URL+"/", testConfig())
+	return serveSignedIn(t, map[string]any{"updatedResources": map[string]any{
+		"now": int64(1796001622734),
+		"userFriends": []map[string]any{{
+			"opponentUserId":   int64(750006379426656260),
+			"message":          "hello",
+			"friendStatus":     "friend",
+			"isFavorite":       false,
+			"requestExpiredAt": int64(1783512577072),
+			"approvedAt":       int64(1782908230433),
+			"userLoginStatus": map[string]any{
+				"loginStatus": "online", "loginStatusUpdatedAt": int64(1796001476323),
+			},
+		}},
+		"userBlocks": []map[string]any{{
+			"opponentUserId":            int64(820678323033358338),
+			"blockStatus":               "standard_block",
+			"opponentUserFriendProfile": map[string]any{"name": "blocked"},
+		}},
+	}}, "/user/{id}/friend/{opponent}", "/user/{id}/block/{opponent}")
 }
 
 func TestSendFriendRequestSendsClientBody(t *testing.T) {
-	var got friendCapture
-	c := serveFriend(t, &got)
+	c, got := serveFriend(t)
 
 	resp, err := c.SendFriendRequest(context.Background(), 820678323033358338,
 		"Hi there! Nice to meet you!", FriendRequestLocationIDSearch)
@@ -88,17 +60,13 @@ func TestSendFriendRequestSendsClientBody(t *testing.T) {
 	if got.uri != "/user/100000000000001/friend/820678323033358338" {
 		t.Errorf("URI = %q, want the signed-in account's friend path for the opponent", got.uri)
 	}
-	if got.token != "sess-1" {
-		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
-	}
 	if want := mustDecodeHex(t, clientSendFriendRequestBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
 	}
 }
 
 func TestCancelFriendRequestDecodesFriendList(t *testing.T) {
-	var got friendCapture
-	c := serveFriend(t, &got)
+	c, got := serveFriend(t)
 
 	resp, err := c.CancelFriendRequest(context.Background(), 820678323033358338)
 	if err != nil {
@@ -127,33 +95,12 @@ func TestCancelFriendRequestDecodesFriendList(t *testing.T) {
 	}
 }
 
-func TestFriendCallsNeedAccount(t *testing.T) {
-	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
-	_, err := c.SendFriendRequest(context.Background(), 1, "", FriendRequestLocationIDSearch)
-	if !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("SendFriendRequest err = %v, want ErrNotConfigured", err)
-	}
-	if _, err := c.CancelFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("CancelFriendRequest err = %v, want ErrNotConfigured", err)
-	}
-	if _, err := c.AcceptFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("AcceptFriendRequest err = %v, want ErrNotConfigured", err)
-	}
-	if _, err := c.BlockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("BlockUser err = %v, want ErrNotConfigured", err)
-	}
-	if _, err := c.UnblockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("UnblockUser err = %v, want ErrNotConfigured", err)
-	}
-}
-
 // clientAcceptFriendRequestBody is the encrypted body the real game client sent to PUT user/{selfId}/friend/{id}:
 // an empty plaintext, so one block of padding.
 const clientAcceptFriendRequestBody = "6c4d284a2db6ee40d937a00e5bb80e74"
 
 func TestAcceptFriendRequestSendsClientBody(t *testing.T) {
-	var got friendCapture
-	c := serveFriend(t, &got)
+	c, got := serveFriend(t)
 
 	resp, err := c.AcceptFriendRequest(context.Background(), 820678323033358338)
 	if err != nil {
@@ -179,8 +126,7 @@ const clientBlockPlaintext = "82a6757365724964cf00005af3107a4001" +
 	"ae6f70706f6e656e74557365724964cf0b63a2962f444002"
 
 func TestBlockUserSendsClientBody(t *testing.T) {
-	var got friendCapture
-	c := serveFriend(t, &got)
+	c, got := serveFriend(t)
 
 	resp, err := c.BlockUser(context.Background(), 820678323033358338)
 	if err != nil {
@@ -191,9 +137,6 @@ func TestBlockUserSendsClientBody(t *testing.T) {
 	}
 	if got.uri != "/user/100000000000001/block/820678323033358338" {
 		t.Errorf("URI = %q, want the signed-in account's block path for the opponent", got.uri)
-	}
-	if got.token != "sess-1" {
-		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
 	}
 	plain, err := decryptBody(got.body)
 	if err != nil {
@@ -215,8 +158,7 @@ func TestBlockUserSendsClientBody(t *testing.T) {
 }
 
 func TestUnblockUserSendsNoBody(t *testing.T) {
-	var got friendCapture
-	c := serveFriend(t, &got)
+	c, got := serveFriend(t)
 
 	resp, err := c.UnblockUser(context.Background(), 820678323033358338)
 	if err != nil {

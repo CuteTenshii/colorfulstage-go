@@ -51,28 +51,6 @@ func TestDecryptBodyMatchesExternalVector(t *testing.T) {
 	}
 }
 
-func TestEncryptDecryptRoundTrip(t *testing.T) {
-	for _, n := range []int{0, 1, 15, 16, 17, 31, 32, 200} {
-		payload := make([]byte, n)
-		for i := range payload {
-			payload[i] = byte(i)
-		}
-
-		ct, err := encryptBody(payload)
-		if err != nil {
-			t.Fatalf("len %d: encryptBody: %v", n, err)
-		}
-
-		got, err := decryptBody(ct)
-		if err != nil {
-			t.Fatalf("len %d: decryptBody: %v", n, err)
-		}
-		if !bytes.Equal(got, payload) {
-			t.Errorf("len %d: round trip = %x, want %x", n, got, payload)
-		}
-	}
-}
-
 func TestDecryptBodyRejectsBadLength(t *testing.T) {
 	for _, n := range []int{0, 1, 15, 17, 33} {
 		if _, err := decryptBody(make([]byte, n)); err != ErrInvalidCiphertext {

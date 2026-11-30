@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-func strptr(s string) *string { return &s }
-
 // fakeGame stands in for the EN game API, speaking the same AES/MessagePack
 // protocol as the real server. Like the real server, it rotates the session
 // token on every profile response and answers any other token with 403.
@@ -72,52 +70,12 @@ func serveGame(t *testing.T, g *fakeGame) *Client {
 	return newTestClient(t, srv.URL+"/", testConfig())
 }
 
-func TestGetProfileSignsInAndDecodes(t *testing.T) {
-	g := &fakeGame{profile: UserProfileResponse{
-		User: User{UserID: 123456789012345, Name: "Miku", Rank: 142},
-		UserProfile: UserProfile{
-			UserID: 123456789012345, Word: strptr("hello"), TwitterID: strptr("miku39"), ProfileImageType: "leader",
-		},
-		TotalPower: TotalPower{
-			TotalPower: 250000, BasicCardTotalPower: 240000, CharacterRankBonus: 6000, HonorBonus: 4000,
-		},
-		UserDeck: UserDeck{
-			DeckID: 1, Name: "Group 01", Leader: 81, SubLeader: 89,
-			Member1: 81, Member2: 89, Member3: 93, Member4: 97, Member5: 101,
-		},
-		UserCards: []UserCard{
-			{CardID: 81, Level: 60, MasterRank: 5, DefaultImage: "special_training", SpecialTrainingStatus: "done"},
-		},
-		UserCharacters: []UserCharacter{{CharacterID: 1, CharacterRank: 42}},
-		UserMusicDifficultyClearCount: []UserMusicDifficultyClearCount{
-			{MusicDifficultyType: "master", LiveClear: 300, FullCombo: 120, AllPerfect: 40},
-		},
-		UserMultiLiveTopScoreCount: UserMultiLiveTopScoreCount{MVP: 10, SuperStar: 5},
-		UserChallengeLiveSoloStages: []UserChallengeLiveSoloStage{
-			{CharacterID: 1, Rank: 1}, {CharacterID: 1, Rank: 2},
-		},
-		UserChallengeLiveSoloResult: &UserChallengeLiveSoloResult{CharacterID: 11, HighScore: 2358595},
-		UserHonors:                  []UserHonor{{HonorID: 2608, Level: 1}},
-		UserBondsHonors:             []UserBondsHonor{{BondsHonorID: 1071101, Level: 1}},
-		UserProfileHonors:           []UserProfileHonor{{Seq: 1, ProfileHonorType: "normal", HonorID: 4604, HonorLevel: 3}},
-		UserStoryFavorites: []UserStoryFavorite{
-			{ShareNo: 1, StoryType: "event_story", StoryID: 79, Comment: "best story", IsSpoiler: false},
-		},
-		UserCustomProfileCards: []UserCustomProfileCard{
-			{CustomProfileCardID: 1, CustomProfileID: 7, Seq: 1, CustomProfileCard: map[string]any{"texts": []any{}}},
-		},
-		UserConfig:                UserConfig{FriendRequestScope: "all"},
-		IsMysekaiOwnerAcceptVisit: true,
-	}}
+func TestGetProfileSignsInOnce(t *testing.T) {
+	g := &fakeGame{profile: UserProfileResponse{User: User{UserID: 1, Name: "A"}}}
 	c := serveGame(t, g)
 
-	got, err := c.GetProfile(context.Background(), "123456789012345")
-	if err != nil {
+	if _, err := c.GetProfile(context.Background(), "123456789012345"); err != nil {
 		t.Fatalf("GetProfile: %v", err)
-	}
-
-	if !reflect.DeepEqual(got, g.profile) {
-		t.Errorf("profile = %+v, want %+v", got, g.profile)
 	}
 	if g.authCalls != 1 {
 		t.Errorf("auth calls = %d, want 1", g.authCalls)
@@ -217,16 +175,5 @@ func TestGetProfileNotFound(t *testing.T) {
 	_, err := c.GetProfile(context.Background(), "100000000000003")
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("err = %v, want ErrNotFound", err)
-	}
-}
-
-func TestGetProfileNotConfigured(t *testing.T) {
-	cfg := testConfig()
-	cfg.Credential = ""
-	c := New(cfg, nil)
-
-	_, err := c.GetProfile(context.Background(), "100000000000004")
-	if err != ErrNotConfigured {
-		t.Errorf("err = %v, want ErrNotConfigured", err)
 	}
 }

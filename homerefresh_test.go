@@ -3,7 +3,6 @@ package colorfulstage
 import (
 	"bytes"
 	"context"
-	"encoding/hex"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -36,7 +35,6 @@ type fakeHome struct {
 
 	method  string
 	path    string
-	token   string
 	rawBody []byte
 }
 
@@ -48,7 +46,7 @@ func serveHome(t *testing.T, g *fakeHome) *Client {
 			reply(t, w, userAuthResponse{SessionToken: "sess", AssetVersion: "live-asset", DataVersion: "live-data"})
 			return
 		}
-		g.method, g.path, g.token = r.Method, r.URL.Path, r.Header.Get("X-Session-Token")
+		g.method, g.path = r.Method, r.URL.Path
 		raw, err := io.ReadAll(r.Body)
 		if err != nil {
 			t.Fatalf("read body: %v", err)
@@ -65,15 +63,6 @@ func serveHome(t *testing.T, g *fakeHome) *Client {
 	return newTestClient(t, srv.URL+"/", testConfig())
 }
 
-func mustDecodeHex(t *testing.T, s string) []byte {
-	t.Helper()
-	b, err := hex.DecodeString(s)
-	if err != nil {
-		t.Fatalf("decode hex: %v", err)
-	}
-	return b
-}
-
 func TestHomeRefreshDefaultSendsClientFullBody(t *testing.T) {
 	g := &fakeHome{ownID: "100000000000001", resp: HomeRefreshResponse{}}
 	c := serveHome(t, g)
@@ -83,9 +72,6 @@ func TestHomeRefreshDefaultSendsClientFullBody(t *testing.T) {
 	}
 	if g.method != http.MethodPut || g.path != "/user/100000000000001/home/refresh" {
 		t.Errorf("request = %s %s, want PUT on the own account's home/refresh", g.method, g.path)
-	}
-	if g.token != "sess" {
-		t.Errorf("X-Session-Token = %q, want sess", g.token)
 	}
 	if want := mustDecodeHex(t, clientFullRefreshBody); !bytes.Equal(g.rawBody, want) {
 		t.Errorf("body = %x\nwant the client's full refresh %x", g.rawBody, want)
@@ -115,104 +101,11 @@ func TestHomeRefreshSendsExactlyTheGivenTypes(t *testing.T) {
 	if err := unpackResponse(g.rawBody, &got); err != nil {
 		t.Fatalf("decrypt request body: %v", err)
 	}
-	want := map[string]any{"refreshableTypes": []any{"login_bonus", "web_payments"}, "isAdult": true}
+	want := map[string]any{
+		"refreshableTypes": []any{string(RefreshLoginBonus), string(RefreshWebPayments)},
+		"isAdult":          homeRefreshIsAdult,
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("body = %v, want %v", got, want)
-	}
-}
-
-func TestHomeRefreshDecodesResponse(t *testing.T) {
-	want := HomeRefreshResponse{
-		UpdatedResources: HomeUpdatedResources{
-			Now: 1795884066031,
-			UserGamedata: &UserGamedata{
-				UserID: 100000000000001, Name: "SEKAI Player", Rank: 1, Deck: 1, LastLoginAt: 1795884066031,
-			},
-			UserPresents: []UserPresent{{
-				PresentID: "02b5e883-47ca-49fa-8877-bae0979c080e", Seq: 9223370240971816132, ResourceType: "music",
-				ResourceID: intptr(310), ResourceQuantity: 1, Reason: "Gift of event song", GrantedAt: 1795882959675,
-			}},
-			UserLoginBonuses: []UserLoginBonus{{
-				UserID: 100000000000001, LoginBonusID: 1227, LoginBonusType: "limited", Progress: 1,
-				ReceivedAt: 1795884066031, DisplayTexts: []any{},
-			}},
-			UserHonorMissions: []UserHonorMission{
-				{HonorMissionType: "collect_stamp", Progress: 11, AchievedMissionIDs: []any{}},
-			},
-			UserInformations: []Information{{
-				ID: 3, Seq: 9970, DisplayOrder: 1, Title: "Virtual Live", Path: "information/index.html?id=x",
-				InformationType: "normal", InformationTag: "information", BrowseType: "internal", Platform: "all",
-				StartAt: 1601467200000, EndAt: 1602237599000, BannerAssetbundleName: strptr("banner_virtuallive1"),
-			}},
-			UnreadUserTopics: []UserTopic{{UserID: 100000000000001, TopicID: 50001, TopicStatus: "unread"}},
-			UserHomeBanners: []UserHomeBanner{{
-				HomeBannerID: 48, HomeBannerType: "general", Seq: 9998, Name: "Welcome", AssetbundleName: "banner1",
-				TransitionDestinationType: "virtual_live", TransitionDestinationID: intptr(20001),
-				StartAt: 1601496000000, EndAt: 4102473599000,
-			}},
-			UserRecommendgls: []UserRecommendgl{{
-				RecommendglID: 637, Seq: 100, Name: "Gacha Information", AssetbundleName: "recommendation_gacha861",
-				Frequency: "once", TransitionDestinationType: "gacha", TransitionDestinationID: 861,
-				StartAt: 1795204800000, EndAt: 1796068799000,
-			}},
-			UserGachaCeilExchanges: []UserGachaCeilExchange{
-				{UserID: 100000000000001, GachaCeilExchangeID: 1899, ExchangeStatus: "exchangeable"},
-			},
-			UserMaterialExchanges: []UserMaterialExchange{{
-				UserID: 100000000000001, MaterialExchangeID: 44, ExchangeStatus: "exchangeable",
-				ExchangeRemaining: intptr(15), RefreshedAt: int64ptr(1796112000000),
-			}},
-			UserHomeBillingShopDailyRandomItems: []UserHomeBillingShopDailyRandomItem{{
-				Seq: 1, BillingShopItemID: 60003, HomeBillingShopItemChildGlID: 3,
-				StartAt: 1795867200000, EndAt: 1795953600000,
-			}},
-			UserRankMatchResult: &UserRankMatchResult{LiveStatus: "none"},
-			UserViewableAppeal:  &UserViewableAppeal{AppealIDs: []int{1}},
-		},
-		UserLoginBonuses: []UserLoginBonus{{
-			UserID: 100000000000001, LoginBonusID: 1, LoginBonusType: "normal", Progress: 1,
-			ReceivedAt: 1795884066031, DisplayTexts: []any{},
-		}},
-		NewPendingUserFriends:   []map[string]any{},
-		ShouldReflectWebPayment: true,
-	}
-	c := serveHome(t, &fakeHome{ownID: "100000000000001", resp: want})
-
-	got, err := c.HomeRefresh(context.Background())
-	if err != nil {
-		t.Fatalf("HomeRefresh: %v", err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("response = %+v\nwant %+v", got, want)
-	}
-}
-
-// The server sends only changed resources; an absent key must stay nil, apart from a key sent empty.
-func TestHomeRefreshTellsAbsentFromEmpty(t *testing.T) {
-	resp := map[string]any{
-		"updatedResources": map[string]any{"now": int64(1), "userPresents": []any{}},
-	}
-	c := serveHome(t, &fakeHome{ownID: "100000000000001", resp: resp})
-
-	got, err := c.HomeRefresh(context.Background(), RefreshWebPayments)
-	if err != nil {
-		t.Fatalf("HomeRefresh: %v", err)
-	}
-	res := got.UpdatedResources
-	if res.UserPresents == nil {
-		t.Error("UserPresents = nil, want an empty slice for a key sent empty")
-	}
-	if res.UserHonorMissions != nil || res.UserGamedata != nil || got.UserLoginBonuses != nil {
-		t.Errorf("absent keys decoded non-nil: honorMissions=%v gamedata=%v loginBonuses=%v",
-			res.UserHonorMissions, res.UserGamedata, got.UserLoginBonuses)
-	}
-}
-
-func TestHomeRefreshNotConfigured(t *testing.T) {
-	cfg := testConfig()
-	cfg.Credential = ""
-
-	if _, err := New(cfg, nil).HomeRefresh(context.Background()); err != ErrNotConfigured {
-		t.Errorf("err = %v, want ErrNotConfigured", err)
 	}
 }

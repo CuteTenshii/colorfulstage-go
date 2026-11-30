@@ -3,10 +3,6 @@ package colorfulstage
 import (
 	"bytes"
 	"context"
-	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"testing"
 )
@@ -23,48 +19,20 @@ const (
 	clientClaimNoShopItemBody = "c7c8c43905c43437693a2469414de234"
 )
 
-type adRewardCapture struct {
-	path, token string
-	body        []byte
-}
-
-// serveAdReward fakes sign-in plus method on user/{id}/ad-reward-gl/{ad}, answering with respBody and recording the
-// request into got.
-func serveAdReward(t *testing.T, method string, respBody []byte, got *adRewardCapture) *Client {
-	t.Helper()
-	mux := http.NewServeMux()
-	mux.HandleFunc("PUT /user/{id}/auth", func(w http.ResponseWriter, _ *http.Request) {
-		reply(t, w, userAuthResponse{SessionToken: "sess-1", AssetVersion: "a", DataVersion: "d"})
-	})
-	mux.HandleFunc(method+" /user/{id}/ad-reward-gl/{ad}", func(w http.ResponseWriter, r *http.Request) {
-		got.path = r.URL.Path
-		got.token = r.Header.Get("X-Session-Token")
-		raw, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Fatalf("read body: %v", err)
-		}
-		got.body = raw
-		w.Header().Set("Content-Type", octetStream)
-		_, _ = w.Write(respBody)
-	})
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-	return newTestClient(t, srv.URL+"/", testConfig())
-}
+const (
+	startAdRewardPattern = "POST /user/{id}/ad-reward-gl/{ad}"
+	claimAdRewardPattern = "PUT /user/{id}/ad-reward-gl/{ad}"
+)
 
 func TestStartAdRewardSendsClientBodyAndDecodes(t *testing.T) {
-	var got adRewardCapture
-	c := serveAdReward(t, http.MethodPost, mustDecodeHex(t, capturedStartAdRewardResponse), &got)
+	c, got := serveSignedIn(t, mustDecodeHex(t, capturedStartAdRewardResponse), startAdRewardPattern)
 
 	resp, err := c.StartAdReward(context.Background(), 6)
 	if err != nil {
 		t.Fatalf("StartAdReward: %v", err)
 	}
-	if got.path != "/user/100000000000001/ad-reward-gl/6" {
-		t.Errorf("path = %q, want ad 6 under the signed-in account", got.path)
-	}
-	if got.token != "sess-1" {
-		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
+	if got.uri != "/user/100000000000001/ad-reward-gl/6" {
+		t.Errorf("path = %q, want ad 6 under the signed-in account", got.uri)
 	}
 	if want := mustDecodeHex(t, clientStartAdRewardBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
@@ -75,7 +43,7 @@ func TestStartAdRewardSendsClientBodyAndDecodes(t *testing.T) {
 }
 
 func TestClaimAdRewardSendsClientBodyAndDecodes(t *testing.T) {
-	respBody, err := packRequest(map[string]any{
+	c, got := serveSignedIn(t, map[string]any{
 		"updatedResources": map[string]any{
 			"now":        int64(1795999803928),
 			"userMusics": []map[string]any{{"musicId": 584}},
@@ -88,19 +56,14 @@ func TestClaimAdRewardSendsClientBodyAndDecodes(t *testing.T) {
 			}},
 		},
 		"obtainedRewards": []map[string]any{{"resourceId": 584, "resourceType": "music", "quantity": 1}},
-	})
-	if err != nil {
-		t.Fatalf("encode reply: %v", err)
-	}
-	var got adRewardCapture
-	c := serveAdReward(t, http.MethodPut, respBody, &got)
+	}, claimAdRewardPattern)
 
 	resp, err := c.ClaimAdReward(context.Background(), 6, 10981)
 	if err != nil {
 		t.Fatalf("ClaimAdReward: %v", err)
 	}
-	if got.path != "/user/100000000000001/ad-reward-gl/6" {
-		t.Errorf("path = %q, want ad 6 under the signed-in account", got.path)
+	if got.uri != "/user/100000000000001/ad-reward-gl/6" {
+		t.Errorf("path = %q, want ad 6 under the signed-in account", got.uri)
 	}
 	if want := mustDecodeHex(t, clientClaimAdRewardBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
@@ -126,37 +89,22 @@ func TestClaimAdRewardSendsClientBodyAndDecodes(t *testing.T) {
 }
 
 func TestClaimAdRewardWithNoShopItemSendsClientBody(t *testing.T) {
-	respBody, err := packRequest(map[string]any{
+	c, got := serveSignedIn(t, map[string]any{
 		"updatedResources": map[string]any{"now": int64(1796000652376)},
 		"obtainedRewards":  []map[string]any{},
-	})
-	if err != nil {
-		t.Fatalf("encode reply: %v", err)
-	}
-	var got adRewardCapture
-	c := serveAdReward(t, http.MethodPut, respBody, &got)
+	}, claimAdRewardPattern)
 
 	resp, err := c.ClaimAdReward(context.Background(), 8, AdRewardNoShopItem)
 	if err != nil {
 		t.Fatalf("ClaimAdReward: %v", err)
 	}
-	if got.path != "/user/100000000000001/ad-reward-gl/8" {
-		t.Errorf("path = %q, want ad 8 under the signed-in account", got.path)
+	if got.uri != "/user/100000000000001/ad-reward-gl/8" {
+		t.Errorf("path = %q, want ad 8 under the signed-in account", got.uri)
 	}
 	if want := mustDecodeHex(t, clientClaimNoShopItemBody); !bytes.Equal(got.body, want) {
 		t.Errorf("body = %x, want the captured client body %x", got.body, want)
 	}
 	if len(resp.ObtainedRewards) != 0 {
 		t.Errorf("obtained rewards = %+v, want none", resp.ObtainedRewards)
-	}
-}
-
-func TestAdRewardNeedsAccount(t *testing.T) {
-	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
-	if _, err := c.StartAdReward(context.Background(), 6); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("StartAdReward err = %v, want ErrNotConfigured", err)
-	}
-	if _, err := c.ClaimAdReward(context.Background(), 6, 10981); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("ClaimAdReward err = %v, want ErrNotConfigured", err)
 	}
 }

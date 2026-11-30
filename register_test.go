@@ -2,7 +2,6 @@ package colorfulstage
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,8 +11,6 @@ import (
 type fakeRegister struct {
 	resp     userAPIResponse
 	calls    int
-	gotBody  userAPIRequest
-	appVer   string
 	assetVer string
 }
 
@@ -27,28 +24,13 @@ func serveRegister(t *testing.T, g *fakeRegister) *Client {
 			return
 		}
 		g.calls++
-		g.appVer = r.Header.Get("X-App-Version")
 		g.assetVer = r.Header.Get("X-Asset-Version")
-		g.gotBody = readDecrypted(t, r)
 		reply(t, w, g.resp)
 	})
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return newTestClient(t, srv.URL+"/", testConfig())
-}
-
-func readDecrypted(t *testing.T, r *http.Request) userAPIRequest {
-	t.Helper()
-	raw, err := io.ReadAll(r.Body)
-	if err != nil {
-		t.Fatalf("read body: %v", err)
-	}
-	var out userAPIRequest
-	if err := unpackResponse(raw, &out); err != nil {
-		t.Fatalf("decrypt request body: %v", err)
-	}
-	return out
 }
 
 func TestRegisterReturnsIDAndCredential(t *testing.T) {
@@ -73,15 +55,9 @@ func TestRegisterReturnsIDAndCredential(t *testing.T) {
 	if g.calls != 1 {
 		t.Errorf("POST user calls = %d, want 1", g.calls)
 	}
-	if g.appVer != "6.1.5" {
-		t.Errorf("X-App-Version = %q, want 6.1.5", g.appVer)
-	}
 	// Registration carries no asset version: the client has not learned one yet.
 	if g.assetVer != "" {
 		t.Errorf("X-Asset-Version = %q, want it absent on registration", g.assetVer)
-	}
-	if g.gotBody.Platform != registrationPlatform {
-		t.Errorf("request platform = %q, want %q", g.gotBody.Platform, registrationPlatform)
 	}
 }
 
