@@ -14,7 +14,7 @@ that reaches the real base URL, unless the user asks for it.
 
 ```sh
 go test ./...                                  # all tests (offline: httptest servers only)
-go test -run TestGetProfileSignsInAndDecodes . # a single test
+go test -run TestGetProfileSignsInOnce .       # a single test
 golangci-lint run                              # lint (config: .golangci.yml, v2 format)
 go build ./...
 ```
