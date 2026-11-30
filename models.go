@@ -285,6 +285,13 @@ type AgeInfoResponse struct {
 	Age          *int  `msgpack:"age"` // in whole years, as the server computes it now
 }
 
+// ModuleMaintenanceResponse is the game's GET module-maintenance/{module} response: whether that one module is under
+// maintenance.
+type ModuleMaintenanceResponse struct {
+	ModuleMaintenanceType string `msgpack:"moduleMaintenanceType"` // the module, lowercased: "mysekai", "mysekai_room"
+	IsOngoing             bool   `msgpack:"isOngoing"`
+}
+
 // InformationResponse is the game's GET information response: every in-game notice, past, current and scheduled.
 // It needs no sign-in.
 type InformationResponse struct {

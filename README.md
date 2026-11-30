@@ -42,6 +42,7 @@ The client exposes:
 - `FinishLive(ctx, userLiveID, result)` submits a play's result, the counts and combo in `FinishLiveRequest`, by the `UserLiveID` from `StartLive`, and returns the rank, rewards and exp gains (`FinishLiveResponse`), with the account state the play changed. The boosts the start reserved are charged here.
 - `UnlockLiveResultVoice(ctx, userLiveID, voiceGroupID)` adds the voice line spoken on a solo live's results screen to the account's voice archive (`LiveResultVoiceResponse`). The client sends it after the result.
 - `GetAgeInfo(ctx)` reads the birth date the signed-in account entered, and its age (`AgeInfoResponse`). The date fields are nil if none was entered. The server refuses it for any other account.
+- `GetModuleMaintenance(ctx, module)` reports whether one game module, such as `ModuleMySekai`, is under its own maintenance while the rest of the game stays up (`ModuleMaintenanceResponse`).
 - `ReportDeviceIntegrity(ctx)` sends the anti-cheat report the game client posts, stating a clean device (no jailbreak, root, emulator or debugger).
 - `GetSystem(ctx)` and `GetInformation(ctx)` read server status and in-game news, no account needed. See [Server status and news](#server-status-and-news).
 - `Register(ctx)` provisions an account and returns its credential. See [Getting an account](#getting-an-account).
@@ -95,7 +96,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## Errors
 
-`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `GetAgeInfo`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `GetAgeInfo`, `GetModuleMaintenance`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
 
 ## The build it targets
 

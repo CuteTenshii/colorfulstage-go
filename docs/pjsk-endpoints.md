@@ -302,6 +302,21 @@ An account that never entered a birth date gets only `userId`; the library leave
 
 **Unverified:** what `na` selects (probably the North America region), and the request that sets the birth date.
 
+## Module maintenance
+
+`GET module-maintenance/{module}`. Authenticated.
+
+Whether one game module is under maintenance while the rest of the game stays up. `{module}` is uppercase in the path. The modules seen are `MYSEKAI` (`ModuleMySekai`) and `MYSEKAI_ROOM` (`ModuleMySekaiRoom`).
+
+The response (`ModuleMaintenanceResponse`), **verified** by decrypting real responses for both modules:
+
+| Field | Type | Holds |
+|---|---|---|
+| `moduleMaintenanceType` | string | the module, lowercased: `mysekai`, `mysekai_room` |
+| `isOngoing` | bool | `false` when the module is up |
+
+**Unverified:** the other module names, whether the request needs a session at all, and what an ongoing maintenance adds to the response.
+
 ## Device-integrity report
 
 `POST user/{selfId}/a0030f53-41e9-4b52-a8a4-993b807d5869`. Authenticated. **Verified** by decrypting a real client request and replaying it against the live server.
