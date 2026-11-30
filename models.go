@@ -502,6 +502,153 @@ type ReadTopicResponse struct {
 	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }
 
+// StartLiveRequest is the body of POST user/{selfId}/live, the song choice for a solo live. MusicDifficultyID is a
+// row of the master data's music difficulties, not a level; MusicCategoryName picks the backdrop, e.g. "image" for
+// the still background. BoostCount is how many boosts the result would spend.
+type StartLiveRequest struct {
+	MusicID           int    `msgpack:"musicId"`
+	MusicDifficultyID int    `msgpack:"musicDifficultyId"`
+	MusicVocalID      int    `msgpack:"musicVocalId"`
+	DeckID            int    `msgpack:"deckId"`
+	BoostCount        int    `msgpack:"boostCount"`
+	IsAuto            bool   `msgpack:"isAuto"`
+	MusicCategoryName string `msgpack:"musicCategoryName"`
+}
+
+// StartLiveResponse is the game's POST user/{selfId}/live response. UserLiveID names the play in the result's path.
+type StartLiveResponse struct {
+	UserLiveID       string               `msgpack:"userLiveId"`
+	Skills           []LiveSkill          `msgpack:"skills"`
+	ComboCutins      []LiveComboCutin     `msgpack:"comboCutins"`
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
+// LiveSkill is the card whose skill fires at one of a live's six skill slots; Seq is the slot, from 1. The sixth slot
+// went to the deck leader in the sampled play.
+type LiveSkill struct {
+	Seq    int `msgpack:"seq"`
+	CardID int `msgpack:"cardId"`
+}
+
+// LiveComboCutin is a cut-in a live can show for a pair of the deck's cards.
+type LiveComboCutin struct {
+	CardID1                int `msgpack:"cardId1"`
+	CardID2                int `msgpack:"cardId2"`
+	IngameCutinCharacterID int `msgpack:"ingameCutinCharacterId"`
+}
+
+// FinishLiveRequest is the body of PUT user/{selfId}/live/{userLiveId}, the result of a live StartLive opened: how
+// the play went, as the score, the five judgement counts and the combo. Life is the life left at the end and TapCount
+// a counter the client sends beside the judgements (what it counts is unverified). MusicCategoryName repeats the
+// start's backdrop, IsMirrored the mirrored-chart option, and IngameCutinCharacterArchiveVoiceGroupIDs the cut-ins
+// the play showed, for the voice archive.
+type FinishLiveRequest struct {
+	Score                                    int    `msgpack:"score"`
+	PerfectCount                             int    `msgpack:"perfectCount"`
+	GreatCount                               int    `msgpack:"greatCount"`
+	GoodCount                                int    `msgpack:"goodCount"`
+	BadCount                                 int    `msgpack:"badCount"`
+	MissCount                                int    `msgpack:"missCount"`
+	MaxCombo                                 int    `msgpack:"maxCombo"`
+	Life                                     int    `msgpack:"life"`
+	TapCount                                 int    `msgpack:"tapCount"`
+	MusicCategoryName                        string `msgpack:"musicCategoryName"`
+	IsMirrored                               bool   `msgpack:"isMirrored"`
+	IngameCutinCharacterArchiveVoiceGroupIDs []int  `msgpack:"ingameCutinCharacterArchiveVoiceGroupIds"`
+}
+
+// FinishLiveResponse is the game's PUT user/{selfId}/live/{userLiveId} response to a result submitted with
+// FinishLive. The server echoes the judgement counts and derives the rank, rewards and exp from them.
+// The fields still raw were empty on the sampled play, so their element shapes are unverified.
+type FinishLiveResponse struct {
+	ScoreRank      string `msgpack:"scoreRank"` // e.g. "rank_c"
+	Score          int    `msgpack:"score"`
+	PerfectCount   int    `msgpack:"perfectCount"`
+	GreatCount     int    `msgpack:"greatCount"`
+	GoodCount      int    `msgpack:"goodCount"`
+	BadCount       int    `msgpack:"badCount"`
+	MissCount      int    `msgpack:"missCount"`
+	MaxCombo       int    `msgpack:"maxCombo"`
+	HighScoreFlg   bool   `msgpack:"highScoreFlg"`
+	FullComboFlg   bool   `msgpack:"fullComboFlg"`
+	FullPerfectFlg bool   `msgpack:"fullPerfectFlg"`
+
+	UserExpResult         ExpResult           `msgpack:"userExpResult"`
+	DeckCardExpResults    []DeckCardExpResult `msgpack:"deckCardExpResults"`
+	BondsUpdateExpResults []BondsExpResult    `msgpack:"bondsUpdateExpResults"`
+	UnitExpResults        []map[string]any    `msgpack:"unitExpResults"`
+	UserDeck              UserDeck            `msgpack:"userDeck"`
+	Boost                 *LiveBoost          `msgpack:"boost"`
+	UserLivePoint         *UserLivePoint      `msgpack:"userLivePoint"`
+
+	ScoreRankRewards            []LiveReward     `msgpack:"scoreRankRewards"`
+	LimitedTermScoreRankRewards []map[string]any `msgpack:"limitedTermScoreRankRewards"`
+	PlayerRankRewards           []map[string]any `msgpack:"playerRankRewards"`
+	MusicAchievementRewards     []map[string]any `msgpack:"musicAchievementRewards"`
+	UserMusicAchievements       []map[string]any `msgpack:"userMusicAchievements"`
+
+	IsPreliminaryTournament         bool                             `msgpack:"isPreliminaryTournament"`
+	IsEventMaintenance              bool                             `msgpack:"isEventMaintenance"`
+	UserEventDeviceTransferRestrict *UserEventDeviceTransferRestrict `msgpack:"userEventDeviceTransferRestrict"`
+
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
+// ExpResult is one exp gain: the level and exp before and after it. Exp is the progress within the level.
+type ExpResult struct {
+	BeforeTotalExp int `msgpack:"beforeTotalExp"`
+	AfterTotalExp  int `msgpack:"afterTotalExp"`
+	BeforeExp      int `msgpack:"beforeExp"`
+	AfterExp       int `msgpack:"afterExp"`
+	BeforeLevel    int `msgpack:"beforeLevel"`
+	AfterLevel     int `msgpack:"afterLevel"`
+}
+
+// DeckCardExpResult is the exp one deck card gained; Index is its team slot, from 1.
+type DeckCardExpResult struct {
+	Index     int       `msgpack:"index"`
+	ExpResult ExpResult `msgpack:"expResult"`
+}
+
+// BondsExpResult is the exp one pair of characters' bond gained. GrantedBondsRewards was empty on the sampled play.
+type BondsExpResult struct {
+	BondsGroupID        int              `msgpack:"bondsGroupId"`
+	ExpResult           ExpResult        `msgpack:"expResult"`
+	GrantedBondsRewards []map[string]any `msgpack:"grantedBondsRewards"`
+}
+
+// LiveBoost is the boost tier a live used: CostBoost boosts spent, and each rate the multiplier it applied.
+type LiveBoost struct {
+	ID             int  `msgpack:"id"`
+	CostBoost      int  `msgpack:"costBoost"`
+	IsEventOnly    bool `msgpack:"isEventOnly"`
+	ExpRate        int  `msgpack:"expRate"`
+	RewardRate     int  `msgpack:"rewardRate"`
+	LivePointRate  int  `msgpack:"livePointRate"`
+	EventPointRate int  `msgpack:"eventPointRate"`
+	BondsExpRate   int  `msgpack:"bondsExpRate"`
+}
+
+// UserLivePoint is the live-mission progress a live added.
+type UserLivePoint struct {
+	AddNormalProgress       int `msgpack:"addNormalProgress"`
+	AddDailyBonusProgress   int `msgpack:"addDailyBonusProgress"`
+	LivePointBonusRemaining int `msgpack:"livePointBonusRemaining"`
+	LiveMissionPeriodID     int `msgpack:"liveMissionPeriodId"`
+}
+
+// LiveReward is one item a live granted. The server omits ResourceID for currencies such as "coin".
+type LiveReward struct {
+	ResourceType string `msgpack:"resourceType"`
+	ResourceID   *int   `msgpack:"resourceId"`
+	Quantity     int    `msgpack:"quantity"`
+}
+
+// UserEventDeviceTransferRestrict is whether the account is barred from moving to another device mid-event.
+type UserEventDeviceTransferRestrict struct {
+	IsRestrictDeviceTransfer bool `msgpack:"isRestrictDeviceTransfer"`
+}
+
 // HomeRefreshResponse is the game's PUT user/{selfId}/home/refresh response. Each top-level field other than
 // UpdatedResources answers one requested RefreshableType, and is nil (or false) when that type was not requested.
 // The fields still raw were empty on the sampled account, so their element shapes are unverified.
@@ -521,9 +668,10 @@ type HomeRefreshResponse struct {
 	DisplayableOfflineEventIDs []any `msgpack:"displayableOfflineEventIds"`
 }
 
-// HomeUpdatedResources is the account state a home refresh or present claim returns. The server sends only the
-// resources that changed, so any field may be absent: a nil slice or pointer means the key was not sent, an empty
-// slice that it was sent empty. Only shapes observed on a live capture are decoded; the raw fields were empty there.
+// HomeUpdatedResources is the updatedResources a write returns: a home refresh, present claim, topic read or live.
+// The server sends only the resources that changed, so any field may be absent: a nil slice or pointer means the key
+// was not sent, an empty slice that it was sent empty. Only shapes observed on a live capture are decoded; the raw
+// fields were empty there.
 type HomeUpdatedResources struct {
 	Now                    int64                   `msgpack:"now"` // epoch milliseconds
 	UserGamedata           *UserGamedata           `msgpack:"userGamedata"`
@@ -543,6 +691,16 @@ type HomeUpdatedResources struct {
 	UserChargedCurrency                 *UserChargedCurrency                 `msgpack:"userChargedCurrency"`
 	UserMaterials                       []UserMaterial                       `msgpack:"userMaterials"`
 	UserBeginnerMissionV2s              []UserBeginnerMissionV2              `msgpack:"userBeginnerMissionV2s"`
+	UserCards                           []SuiteUserCard                      `msgpack:"userCards"`
+	UserPracticeTickets                 []UserPracticeTicket                 `msgpack:"userPracticeTickets"`
+	UserBoost                           *UserBoost                           `msgpack:"userBoost"`
+	UserBonds                           []UserBond                           `msgpack:"userBonds"`
+	UserMusicResults                    []UserMusicResult                    `msgpack:"userMusicResults"`
+	UserLiveCharacterArchiveVoice       *UserLiveCharacterArchiveVoice       `msgpack:"userLiveCharacterArchiveVoice"`
+	UserCharacterMissionV2s             []UserCharacterMissionV2             `msgpack:"userCharacterMissionV2s"`
+	UserEventMissions                   []UserEventMission                   `msgpack:"userEventMissions"`
+	UserLiveMissions                    []UserLiveMission                    `msgpack:"userLiveMissions"`
+	UserWeeklyMissionGls                []UserWeeklyMissionGl                `msgpack:"userWeeklyMissionGls"`
 
 	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
 	UserFriends           []UserFriend     `msgpack:"userFriends"`
@@ -562,6 +720,84 @@ type UserBeginnerMissionV2 struct {
 	BeginnerMissionV2ID int  `msgpack:"beginnerMissionV2Id"`
 	Progress            int  `msgpack:"progress"`
 	IsNewAchieved       bool `msgpack:"isNewAchieved"`
+}
+
+// UserPracticeTicket is how many of one practice ticket the account holds.
+type UserPracticeTicket struct {
+	UserID           int64 `msgpack:"userId"`
+	PracticeTicketID int   `msgpack:"practiceTicketId"`
+	Quantity         int   `msgpack:"quantity"`
+}
+
+// UserBoost is the account's boost (live bonus) balance. RecoveryAt is epoch milliseconds.
+type UserBoost struct {
+	Current    int   `msgpack:"current"`
+	RecoveryAt int64 `msgpack:"recoveryAt"`
+}
+
+// UserBond is the rank of one pair of characters' bond.
+type UserBond struct {
+	BondsGroupID int `msgpack:"bondsGroupId"`
+	Rank         int `msgpack:"rank"`
+	Exp          int `msgpack:"exp"`
+}
+
+// UserMusicResult is the account's best result on one song, difficulty and play type. PlayType is "solo" or
+// "multi"; PlayResult was "clear" on every sampled entry.
+type UserMusicResult struct {
+	MusicID             int    `msgpack:"musicId"`
+	MusicDifficultyType string `msgpack:"musicDifficultyType"`
+	PlayType            string `msgpack:"playType"`
+	PlayResult          string `msgpack:"playResult"`
+	HighScore           int    `msgpack:"highScore"`
+	FullComboFlg        bool   `msgpack:"fullComboFlg"`
+	FullPerfectFlg      bool   `msgpack:"fullPerfectFlg"`
+	MvpCount            int    `msgpack:"mvpCount"`
+	SuperStarCount      int    `msgpack:"superStarCount"`
+}
+
+// UserLiveCharacterArchiveVoice lists the in-live voice lines the account has unlocked in the voice archive.
+type UserLiveCharacterArchiveVoice struct {
+	CharacterArchiveVoiceGroupIDs []int `msgpack:"characterArchiveVoiceGroupIds"`
+}
+
+// UserCharacterMissionV2 is the account's progress on one character mission line. CharacterMissionType is e.g.
+// "collect_stamp" or "play_live". AchievedMissions was empty on every sampled entry.
+type UserCharacterMissionV2 struct {
+	CharacterMissionType string `msgpack:"characterMissionType"`
+	CharacterID          int    `msgpack:"characterId"`
+	Progress             int    `msgpack:"progress"`
+	AchievedMissions     []any  `msgpack:"achievedMissions"`
+}
+
+// UserEventMission is the account's progress on one event mission. EventMissionCategory is "achieve", "bonus" or
+// "daily"; UpdatedAt is epoch milliseconds. AchievedMissionIDs was empty on every sampled entry.
+type UserEventMission struct {
+	EventID              int    `msgpack:"eventId"`
+	EventMissionCategory string `msgpack:"eventMissionCategory"`
+	EventMissionType     string `msgpack:"eventMissionType"`
+	Progress             int    `msgpack:"progress"`
+	UpdatedAt            int64  `msgpack:"updatedAt"`
+	AchievedMissionIDs   []any  `msgpack:"achievedMissionIds"`
+}
+
+// UserLiveMission is the account's live-mission (live pass) progress for one period. LiveMissionStatus was "free"
+// on the sampled account; PaidProgress is presumably the paid track. AchievedMissionIDs was empty.
+type UserLiveMission struct {
+	LiveMissionPeriodID int    `msgpack:"liveMissionPeriodId"`
+	LiveMissionStatus   string `msgpack:"liveMissionStatus"`
+	Progress            int    `msgpack:"progress"`
+	PaidProgress        int    `msgpack:"paidProgress"`
+	AchievedMissionIDs  []any  `msgpack:"achievedMissionIds"`
+}
+
+// UserWeeklyMissionGl is the account's progress on one weekly mission. UpdatedAt is epoch milliseconds.
+// AchievedMissionIDs was empty on every sampled entry.
+type UserWeeklyMissionGl struct {
+	WeeklyMissionGlID  int   `msgpack:"weeklyMissionGlId"`
+	Progress           int   `msgpack:"progress"`
+	UpdatedAt          int64 `msgpack:"updatedAt"`
+	AchievedMissionIDs []any `msgpack:"achievedMissionIds"`
 }
 
 // UserLoginBonus is a login bonus the account received. LoginBonusType is "normal" or "limited"; Progress is the day

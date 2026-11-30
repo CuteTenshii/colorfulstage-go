@@ -177,6 +177,93 @@ Failures, observed live:
 | an unknown topic id | `409` |
 | another player's id in the path | `403` |
 
+## Solo live
+
+A solo live is two calls: a start when the song is picked, and a result when it ends. **Verified** by decrypting one real client play of both calls, with the request and response of each. `{selfId}` must be the signed-in account in both. The library wraps the start as `StartLive` and the result as `FinishLive`.
+
+### Start
+
+`POST user/{selfId}/live`. Authenticated.
+
+Request (`StartLiveRequest`):
+
+| Field | Type | Holds |
+|---|---|---|
+| `musicId` | int | the song |
+| `musicDifficultyId` | int | a row of the master data's music difficulties, not a level |
+| `musicVocalId` | int | the vocal version, as in `userMusicVocals` |
+| `deckId` | int | the team, a `userDecks` id |
+| `boostCount` | int | boosts the result spends; `3` in the sample |
+| `isAuto` | bool | auto-play |
+| `musicCategoryName` | string | the backdrop; `image` for the still background |
+
+Response (`StartLiveResponse`):
+
+| Field | Type | Holds |
+|---|---|---|
+| `userLiveId` | string | a UUID naming the play in the result's path |
+| `skills` | array | `seq` (1–6) and `cardId`: the card whose skill fires at each of the six skill slots. The sixth went to the deck leader |
+| `comboCutins` | array | `cardId1`, `cardId2`, `ingameCutinCharacterId`: 108 cut-ins for pairs of the deck's cards |
+| `updatedResources` | object | the 14 [partial-read](#partial-reads) base keys, plus `userBeginnerMissionV2s` in the sample |
+
+The start spends nothing: the boosts are charged with the result.
+
+### Result
+
+`PUT user/{selfId}/live/{userLiveId}`. Authenticated.
+
+Request (`FinishLiveRequest`):
+
+| Field | Type | Holds |
+|---|---|---|
+| `score` | int | |
+| `perfectCount`, `greatCount`, `goodCount`, `badCount`, `missCount` | int | judgement counts |
+| `maxCombo` | int | |
+| `life` | int | life left at the end; `0` in the sample |
+| `tapCount` | int | `227` against 341 judged notes in the sample; **unverified** what it counts |
+| `musicCategoryName` | string | as in the start |
+| `isMirrored` | bool | the mirrored-chart option |
+| `ingameCutinCharacterArchiveVoiceGroupIds` | int[] | four voice-group ids, most likely the cut-ins that played, for the voice archive |
+
+The request carries no checksum, signature, or per-note log.
+
+Response (`FinishLiveResponse`):
+
+| Field | Type | Holds |
+|---|---|---|
+| `scoreRank` | string | `rank_c` in the sample |
+| `score`, the five judgement counts, `maxCombo` | int | echoed from the request |
+| `highScoreFlg`, `fullComboFlg`, `fullPerfectFlg` | bool | |
+| `userExpResult` | object | player exp: `beforeTotalExp`, `afterTotalExp`, `beforeExp`, `afterExp`, `beforeLevel`, `afterLevel` |
+| `deckCardExpResults` | array | `index` (team slot, from 1) and `expResult` for each deck card |
+| `bondsUpdateExpResults` | array | `bondsGroupId`, `expResult`, `grantedBondsRewards` (empty when sampled) |
+| `unitExpResults` | array | empty when sampled |
+| `userDeck` | object | the deck played, as in `userDecks` |
+| `boost` | object | the boost tier: `id`, `costBoost`, `isEventOnly`, and `expRate`, `rewardRate`, `livePointRate`, `eventPointRate`, `bondsExpRate` (all `15` for 3 boosts) |
+| `userLivePoint` | object | `addNormalProgress`, `addDailyBonusProgress`, `livePointBonusRemaining`, `liveMissionPeriodId` |
+| `scoreRankRewards` | array | `resourceType`, `resourceId` (omitted for `coin`), `quantity`; five in the sample: `coin`, a `practice_ticket` and three `material`s |
+| `limitedTermScoreRankRewards`, `playerRankRewards`, `musicAchievementRewards`, `userMusicAchievements` | array | empty when sampled |
+| `isPreliminaryTournament`, `isEventMaintenance` | bool | |
+| `userEventDeviceTransferRestrict` | object | `isRestrictDeviceTransfer` |
+| `updatedResources` | object | the base keys plus everything the play changed, below |
+
+The changed `updatedResources` keys in the sample, beyond the [home refresh](#home-refresh) and [present claim](#claim-presents) ones:
+
+| Field | Type | Holds |
+|---|---|---|
+| `userCards` | array | the account's cards, with the account-state card fields |
+| `userBoost` | object | `current` and `recoveryAt` (epoch milliseconds): the balance after the boosts were charged |
+| `userPracticeTickets` | array | `userId`, `practiceTicketId`, `quantity` |
+| `userBonds` | array | `bondsGroupId`, `rank`, `exp` |
+| `userMusicResults` | array | best results: `musicId`, `musicDifficultyType`, `playType` (`solo`, `multi`), `playResult` (`clear`), `highScore`, `fullComboFlg`, `fullPerfectFlg`, `mvpCount`, `superStarCount` |
+| `userLiveCharacterArchiveVoice` | object | `characterArchiveVoiceGroupIds`, every unlocked voice line |
+| `userCharacterMissionV2s` | array | `characterMissionType`, `characterId`, `progress`, `achievedMissions` |
+| `userEventMissions` | array | `eventId`, `eventMissionCategory` (`achieve`, `bonus`, `daily`), `eventMissionType`, `progress`, `updatedAt`, `achievedMissionIds` |
+| `userLiveMissions` | array | `liveMissionPeriodId`, `liveMissionStatus` (`free`), `progress`, `paidProgress`, `achievedMissionIds` |
+| `userWeeklyMissionGls` | array | `weeklyMissionGlId`, `progress`, `updatedAt`, `achievedMissionIds` |
+
+`userGamedata`, `userMaterials`, `userHonorMissions` and `userBeginnerMissionV2s` came back too. **Unverified:** the failure answers of both calls, what happens to a started live that never gets a result, and the shapes of the empty fields.
+
 ## Age record
 
 `GET user/na/{selfId}/legal/ageinfo`. Authenticated.
