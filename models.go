@@ -285,6 +285,11 @@ type AgeInfoResponse struct {
 	Age          *int  `msgpack:"age"` // in whole years, as the server computes it now
 }
 
+// loginStatusRequest is the body of PUT user/{self}/login-status.
+type loginStatusRequest struct {
+	LoginStatus string `msgpack:"loginStatus"`
+}
+
 // ModuleMaintenanceResponse is the game's GET module-maintenance/{module} response: whether that one module is under
 // maintenance.
 type ModuleMaintenanceResponse struct {

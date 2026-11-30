@@ -302,6 +302,20 @@ An account that never entered a birth date gets only `userId`; the library leave
 
 **Unverified:** what `na` selects (probably the North America region), and the request that sets the birth date.
 
+## Login status
+
+`PUT user/{selfId}/login-status`. Authenticated. **Verified** by decrypting a real client request and its response.
+
+Tells the server where in the game the account is; friends see it as `userLoginStatus.loginStatus` in their [friend list](#partial-reads). The body has one field:
+
+| Field | Type | Holds |
+|---|---|---|
+| `loginStatus` | string | `own_mysekai` on entering the player's own MySEKAI (`LoginStatusOwnMySekai`) |
+
+The response is an empty map. The friend list also shows `offline` (`LoginStatusOffline`).
+
+**Unverified:** the other values the client sends (on leaving MySEKAI, on the home screen), whether the server accepts `offline` from the client, and what it answers for another player's id or an unknown status.
+
 ## Module maintenance
 
 `GET module-maintenance/{module}`. Authenticated.
