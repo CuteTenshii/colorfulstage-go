@@ -9,10 +9,11 @@ import (
 // module-maintenance path.
 type ModuleMaintenanceType string
 
-// The modules seen live. The server answers with the name lowercased (mysekai, mysekai_room).
+// The modules seen live. The server answers with the name lowercased (mysekai, mysekai_room, billing_shop).
 const (
 	ModuleMySekai     ModuleMaintenanceType = "MYSEKAI"
 	ModuleMySekaiRoom ModuleMaintenanceType = "MYSEKAI_ROOM"
+	ModuleBillingShop ModuleMaintenanceType = "BILLING_SHOP"
 )
 
 // GetModuleMaintenance reports whether one game module is under maintenance while the rest of the game stays up. A

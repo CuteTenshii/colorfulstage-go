@@ -293,7 +293,7 @@ type loginStatusRequest struct {
 // ModuleMaintenanceResponse is the game's GET module-maintenance/{module} response: whether that one module is under
 // maintenance.
 type ModuleMaintenanceResponse struct {
-	ModuleMaintenanceType string `msgpack:"moduleMaintenanceType"` // the module, lowercased: "mysekai", "mysekai_room"
+	ModuleMaintenanceType string `msgpack:"moduleMaintenanceType"` // the module, lowercased, such as "billing_shop"
 	IsOngoing             bool   `msgpack:"isOngoing"`
 }
 

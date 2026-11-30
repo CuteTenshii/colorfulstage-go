@@ -15,6 +15,8 @@ const (
 		"76e4169e6d30ef339f21eb38b8c8ebaf"
 	capturedMySekaiRoomMaintenance = "daca6eafc573b2c134a106421674c94c3fa1f81049abaec70254d22ca81530d9" +
 		"b11fd075bda8335efd96ce4bd209b560"
+	capturedBillingShopMaintenance = "daca6eafc573b2c134a106421674c94c4697e92350fe4586f83eaa30d2dff611" +
+		"9f1378d67533447fd4564cea8598fa9b"
 )
 
 // serveModuleMaintenance fakes sign-in plus GET module-maintenance/{module}, answering with body and recording the
@@ -45,6 +47,7 @@ func TestGetModuleMaintenanceDecodesCapturedResponses(t *testing.T) {
 	}{
 		{ModuleMySekai, capturedMySekaiMaintenance, "/module-maintenance/MYSEKAI", "mysekai"},
 		{ModuleMySekaiRoom, capturedMySekaiRoomMaintenance, "/module-maintenance/MYSEKAI_ROOM", "mysekai_room"},
+		{ModuleBillingShop, capturedBillingShopMaintenance, "/module-maintenance/BILLING_SHOP", "billing_shop"},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.module), func(t *testing.T) {

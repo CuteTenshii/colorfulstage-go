@@ -320,13 +320,13 @@ The response is an empty map. The friend list also shows `offline` (`LoginStatus
 
 `GET module-maintenance/{module}`. Authenticated.
 
-Whether one game module is under maintenance while the rest of the game stays up. `{module}` is uppercase in the path. The modules seen are `MYSEKAI` (`ModuleMySekai`) and `MYSEKAI_ROOM` (`ModuleMySekaiRoom`).
+Whether one game module is under maintenance while the rest of the game stays up. `{module}` is uppercase in the path. The modules seen are `MYSEKAI` (`ModuleMySekai`), `MYSEKAI_ROOM` (`ModuleMySekaiRoom`) and `BILLING_SHOP` (`ModuleBillingShop`).
 
-The response (`ModuleMaintenanceResponse`), **verified** by decrypting real responses for both modules:
+The response (`ModuleMaintenanceResponse`), **verified** by decrypting real responses for all three modules:
 
 | Field | Type | Holds |
 |---|---|---|
-| `moduleMaintenanceType` | string | the module, lowercased: `mysekai`, `mysekai_room` |
+| `moduleMaintenanceType` | string | the module, lowercased: `mysekai`, `mysekai_room`, `billing_shop` |
 | `isOngoing` | bool | `false` when the module is up |
 
 **Unverified:** the other module names, whether the request needs a session at all, and what an ongoing maintenance adds to the response.
