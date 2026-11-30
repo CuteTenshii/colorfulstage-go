@@ -39,6 +39,19 @@ func (c *Client) CancelFriendRequest(ctx context.Context, opponentID int64) (Fri
 	return resp, nil
 }
 
+// BlockUser blocks the player opponentID for the signed-in account, and returns the account state it changed,
+// including the block list with the new entry. Returns ErrNotConfigured when the service account is unset.
+func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {
+	opponent := strconv.FormatInt(opponentID, 10)
+	req := blockRequest{UserID: wireUserID(c.userID), OpponentUserID: wireUserID(opponent)}
+
+	var resp BlockResponse
+	if err := c.Call(ctx, http.MethodPost, "user/"+c.userID+"/block/"+opponent, req, &resp); err != nil {
+		return BlockResponse{}, err
+	}
+	return resp, nil
+}
+
 func (c *Client) friendPath(opponentID int64) string {
 	return "user/" + c.userID + "/friend/" + strconv.FormatInt(opponentID, 10)
 }

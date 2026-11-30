@@ -338,6 +338,27 @@ Both answer with the same shape (`FriendResponse`): a single field, `updatedReso
 
 **Unverified:** the other `friendRequestSentLocation` values, the other `type` values of the `DELETE` (removing a friend, rejecting a request), and what the server answers for a player whose `friendRequestScope` refuses requests.
 
+## Block a player
+
+`POST user/{selfId}/block/{opponentId}`. Authenticated. **Verified** by decrypting a real client request and its response.
+
+Blocks the player `{opponentId}`. The body repeats both ids from the path, each as a MessagePack **uint64** (`0xcf`), in this order:
+
+| Field | Type | Holds |
+|---|---|---|
+| `userId` | uint64 | the signed-in account's id |
+| `opponentUserId` | uint64 | the player to block |
+
+The library sends it as `BlockUser`. The response (`BlockResponse`) has a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s`, `userFriends`, and `userBlocks`, the whole block list after the change. Each `userBlocks` entry (`UserBlock`):
+
+| Field | Type | Holds |
+|---|---|---|
+| `opponentUserId` | int64 | the blocked player |
+| `blockStatus` | string | `standard_block` in the sample |
+| `opponentUserFriendProfile` | object | the blocked player's summary, the same shape as in a [friend](#partial-reads) entry |
+
+**Unverified:** unblocking, the other `blockStatus` values, whether blocking a friend or a player with a pending request also removes it from `userFriends`, and whether `userBlocks` is a [partial-read](#partial-reads) section.
+
 ## Login status
 
 `PUT user/{selfId}/login-status`. Authenticated. **Verified** by decrypting a real client request and its response.

@@ -20,7 +20,8 @@ type friendCapture struct {
 	body               []byte
 }
 
-// serveFriend fakes sign-in plus the user/{id}/friend/{opponentId} calls, recording the request into got.
+// serveFriend fakes sign-in plus the user/{id}/friend/{opponentId} and user/{id}/block/{opponentId} calls,
+// recording the request into got.
 func serveFriend(t *testing.T, got *friendCapture) *Client {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -49,9 +50,15 @@ func serveFriend(t *testing.T, got *friendCapture) *Client {
 					"loginStatus": "online", "loginStatusUpdatedAt": int64(1796001476323),
 				},
 			}},
+			"userBlocks": []map[string]any{{
+				"opponentUserId":            int64(820678323033358338),
+				"blockStatus":               "standard_block",
+				"opponentUserFriendProfile": map[string]any{"name": "blocked"},
+			}},
 		}})
 	}
 	mux.HandleFunc("/user/{id}/friend/{opponent}", handle)
+	mux.HandleFunc("/user/{id}/block/{opponent}", handle)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return newTestClient(t, srv.URL+"/", testConfig())
@@ -128,5 +135,53 @@ func TestFriendCallsNeedAccount(t *testing.T) {
 	}
 	if _, err := c.CancelFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
 		t.Errorf("CancelFriendRequest err = %v, want ErrNotConfigured", err)
+	}
+}
+
+// clientBlockPlaintext is the plaintext layout of a captured client POST user/{selfId}/block/{id}, with the test
+// account's id in place of the captured one: a two-key map holding both ids as uint64 (0xcf).
+const clientBlockPlaintext = "82a6757365724964cf00005af3107a4001" +
+	"ae6f70706f6e656e74557365724964cf0b63a2962f444002"
+
+func TestBlockUserSendsClientBody(t *testing.T) {
+	var got friendCapture
+	c := serveFriend(t, &got)
+
+	resp, err := c.BlockUser(context.Background(), 820678323033358338)
+	if err != nil {
+		t.Fatalf("BlockUser: %v", err)
+	}
+	if got.method != http.MethodPost {
+		t.Errorf("method = %s, want POST", got.method)
+	}
+	if got.uri != "/user/100000000000001/block/820678323033358338" {
+		t.Errorf("URI = %q, want the signed-in account's block path for the opponent", got.uri)
+	}
+	if got.token != "sess-1" {
+		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
+	}
+	plain, err := decryptBody(got.body)
+	if err != nil {
+		t.Fatalf("decrypt body: %v", err)
+	}
+	if want := mustDecodeHex(t, clientBlockPlaintext); !bytes.Equal(plain, want) {
+		t.Errorf("body = %x, want the client's layout %x", plain, want)
+	}
+
+	blocks := resp.UpdatedResources.UserBlocks
+	if len(blocks) != 1 {
+		t.Fatalf("blocks = %+v, want the reply's one block", blocks)
+	}
+	b := blocks[0]
+	if b.OpponentUserID != 820678323033358338 || b.BlockStatus != "standard_block" ||
+		b.OpponentUserFriendProfile.Name != "blocked" {
+		t.Errorf("block = %+v, want the reply's blocked player", b)
+	}
+}
+
+func TestBlockUserNeedsAccount(t *testing.T) {
+	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
+	if _, err := c.BlockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("err = %v, want ErrNotConfigured", err)
 	}
 }

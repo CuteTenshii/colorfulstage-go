@@ -318,6 +318,25 @@ type FriendResponse struct {
 	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }
 
+// blockRequest is the body of POST user/{self}/block/{opponentId}; the client repeats both ids in it.
+type blockRequest struct {
+	UserID         wireUserID `msgpack:"userId"`
+	OpponentUserID wireUserID `msgpack:"opponentUserId"`
+}
+
+// BlockResponse is the game's POST user/{selfId}/block/{opponentId} response: the account state it changed, whose
+// UserBlocks is the whole block list after the change.
+type BlockResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
+// UserBlock is one player the account blocked. BlockStatus was "standard_block" in the sample.
+type UserBlock struct {
+	OpponentUserID            int64             `msgpack:"opponentUserId"`
+	BlockStatus               string            `msgpack:"blockStatus"`
+	OpponentUserFriendProfile UserFriendProfile `msgpack:"opponentUserFriendProfile"`
+}
+
 // loginStatusRequest is the body of PUT user/{self}/login-status.
 type loginStatusRequest struct {
 	LoginStatus string `msgpack:"loginStatus"`
@@ -766,6 +785,7 @@ type HomeUpdatedResources struct {
 
 	RefreshableTypes      []any            `msgpack:"refreshableTypes"`
 	UserFriends           []UserFriend     `msgpack:"userFriends"`
+	UserBlocks            []UserBlock      `msgpack:"userBlocks"`
 	UserBillingRefunds    []map[string]any `msgpack:"userBillingRefunds"`
 	UserUnprocessedOrders []map[string]any `msgpack:"userUnprocessedOrders"`
 }
