@@ -307,3 +307,63 @@ func TestFinishLiveResponseDecodesServerShape(t *testing.T) {
 		t.Errorf("response = %+v, want %+v", got, want)
 	}
 }
+
+// clientLiveResultVoiceBody is the encrypted body the real game client sent after the sampled play's result,
+// unlocking results-screen voice 3030012.
+const clientLiveResultVoiceBody = "17d4302a5565c73ecb0bb3a95d98a139d67c8d4c8d1c3c1a5a875c69e86f8779" +
+	"a7ca2ba7fa1a7c963b6f01484a1f472ce9ce17b896a84a5324251ee80abfcc7b" +
+	"71ff69842a5cf57883bbcfb7dcb98b12df53f0352d82fd12f35dc80c2aaf365c" +
+	"267ab8623c890e2477e07feea4370699"
+
+func TestUnlockLiveResultVoiceSendsClientBodyAndDecodes(t *testing.T) {
+	var gotPath, gotToken string
+	var gotBody []byte
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("PUT /user/{id}/auth", func(w http.ResponseWriter, _ *http.Request) {
+		reply(t, w, userAuthResponse{SessionToken: "sess-1", AssetVersion: "a", DataVersion: "d"})
+	})
+	route := "POST /user/{id}/live-character-archive-voice/live-result"
+	mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotToken = r.Header.Get("X-Session-Token")
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("read body: %v", err)
+		}
+		gotBody = raw
+		reply(t, w, map[string]any{"updatedResources": map[string]any{
+			"userLiveCharacterArchiveVoice": map[string]any{"characterArchiveVoiceGroupIds": []int{3030001, 3030012}},
+		}})
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	c := newTestClient(t, srv.URL+"/", testConfig())
+
+	got, err := c.UnlockLiveResultVoice(context.Background(), "f8a12dee-f81f-4064-b0ca-effa7fe9e75a", 3030012)
+	if err != nil {
+		t.Fatalf("UnlockLiveResultVoice: %v", err)
+	}
+	if gotPath != "/user/100000000000001/live-character-archive-voice/live-result" {
+		t.Errorf("path = %q, want the route under the signed-in account", gotPath)
+	}
+	if gotToken != "sess-1" {
+		t.Errorf("X-Session-Token = %q, want the auth session token", gotToken)
+	}
+	if want := mustDecodeHex(t, clientLiveResultVoiceBody); !bytes.Equal(gotBody, want) {
+		t.Errorf("body = %x, want the captured client body %x", gotBody, want)
+	}
+	want := LiveResultVoiceResponse{UpdatedResources: HomeUpdatedResources{
+		UserLiveCharacterArchiveVoice: &UserLiveCharacterArchiveVoice{CharacterArchiveVoiceGroupIDs: []int{3030001, 3030012}},
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("response = %+v, want %+v", got, want)
+	}
+}
+
+func TestUnlockLiveResultVoiceNeedsAccount(t *testing.T) {
+	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
+	if _, err := c.UnlockLiveResultVoice(context.Background(), "live-1", 3030012); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("err = %v, want ErrNotConfigured", err)
+	}
+}

@@ -29,3 +29,19 @@ func (c *Client) FinishLive(
 	}
 	return resp, nil
 }
+
+// UnlockLiveResultVoice adds the voice line a character spoke on a solo live's results screen to the account's voice
+// archive, by the UserLiveID StartLive returned, and returns the account state it changed. The client sends it after
+// the result. Returns ErrNotConfigured when the service account is unset.
+func (c *Client) UnlockLiveResultVoice(
+	ctx context.Context, userLiveID string, voiceGroupID int,
+) (LiveResultVoiceResponse, error) {
+	req := liveResultVoiceRequest{VoiceGroupID: voiceGroupID, LiveType: liveTypeSolo, UserLiveID: userLiveID}
+
+	var resp LiveResultVoiceResponse
+	path := "user/" + c.userID + "/live-character-archive-voice/live-result"
+	if err := c.Call(ctx, http.MethodPost, path, req, &resp); err != nil {
+		return LiveResultVoiceResponse{}, err
+	}
+	return resp, nil
+}

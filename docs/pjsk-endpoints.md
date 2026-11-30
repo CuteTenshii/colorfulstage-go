@@ -179,7 +179,7 @@ Failures, observed live:
 
 ## Solo live
 
-A solo live is two calls: a start when the song is picked, and a result when it ends. **Verified** by decrypting one real client play of both calls, with the request and response of each. `{selfId}` must be the signed-in account in both. The library wraps the start as `StartLive` and the result as `FinishLive`.
+A solo live is three calls: a start when the song is picked, a result when it ends, and a voice unlock on the results screen. **Verified** by decrypting one real client play of all three, with the request and response of each. `{selfId}` must be the signed-in account in each. The library wraps them as `StartLive`, `FinishLive` and `UnlockLiveResultVoice`.
 
 ### Start
 
@@ -263,6 +263,24 @@ The changed `updatedResources` keys in the sample, beyond the [home refresh](#ho
 | `userWeeklyMissionGls` | array | `weeklyMissionGlId`, `progress`, `updatedAt`, `achievedMissionIds` |
 
 `userGamedata`, `userMaterials`, `userHonorMissions` and `userBeginnerMissionV2s` came back too. **Unverified:** the failure answers of both calls, what happens to a started live that never gets a result, and the shapes of the empty fields.
+
+### Results-screen voice
+
+`POST user/{selfId}/live-character-archive-voice/live-result`. Authenticated.
+
+Sent after the result, for the voice line a character speaks on the results screen. The result already unlocks the cut-in voices it lists; this call unlocks that one line.
+
+Request (`liveResultVoiceRequest`), in the order the client sends it:
+
+| Field | Type | Holds |
+|---|---|---|
+| `liveResultCharacterArchiveVoiceGroupId` | int | the voice group, `3030012` in the sample |
+| `liveType` | string | `solo`, the only value seen |
+| `userLiveId` | string | the play, from the start |
+
+The response (`LiveResultVoiceResponse`) has a single field, `updatedResources`: the 14 [partial-read](#partial-reads) base keys, plus `userLiveCharacterArchiveVoice` (484 groups before, 485 after, the new one being `3030012`), `userCharacterMissionV2s` and `userBeginnerMissionV2s`. Of the 75 character missions only `collect_character_archive_voice` for character 3 moved, from 23 to 24.
+
+That fits voice group ids of the form type, character, line: `3030012` would be type 3 (results screen), character `03`, line `0012`. The result's cut-in voices start with `2` (`2010070`) and the archive's first groups with `1` (`1010001`). **Unverified:** the layout beyond the character digits, the `liveType` for other lives, and the failure answers.
 
 ## Age record
 

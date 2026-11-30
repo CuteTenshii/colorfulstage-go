@@ -62,6 +62,17 @@ type emptyRequest struct{}
 // MarshalMsgpack encodes nothing, not even an empty map, so the body is one block of padding.
 func (emptyRequest) MarshalMsgpack() ([]byte, error) { return nil, nil }
 
+// liveTypeSolo is the liveType of a solo live, the only value observed.
+const liveTypeSolo = "solo"
+
+// liveResultVoiceRequest is the body of POST user/{selfId}/live-character-archive-voice/live-result, in the order the
+// client sends it.
+type liveResultVoiceRequest struct {
+	VoiceGroupID int    `msgpack:"liveResultCharacterArchiveVoiceGroupId"`
+	LiveType     string `msgpack:"liveType"`
+	UserLiveID   string `msgpack:"userLiveId"`
+}
+
 // claimPresentsRequest is the body of POST user/{selfId}/present.
 type claimPresentsRequest struct {
 	PresentIDs []string `msgpack:"presentIds"`
@@ -499,6 +510,12 @@ type ClaimPresentsResponse struct {
 // ReadTopicResponse is the game's PUT user/{selfId}/topic/{topicId} response: the account's base state, with
 // UnreadUserTopics no longer listing the topic just read.
 type ReadTopicResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
+// LiveResultVoiceResponse is the game's POST user/{selfId}/live-character-archive-voice/live-result response: the
+// account's base state, with UserLiveCharacterArchiveVoice listing the voice line just unlocked.
+type LiveResultVoiceResponse struct {
 	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }
 
