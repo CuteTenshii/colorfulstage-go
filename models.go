@@ -324,8 +324,8 @@ type blockRequest struct {
 	OpponentUserID wireUserID `msgpack:"opponentUserId"`
 }
 
-// BlockResponse is the game's POST user/{selfId}/block/{opponentId} response: the account state it changed, whose
-// UserBlocks is the whole block list after the change.
+// BlockResponse is the game's response to blocking (POST) or unblocking (DELETE) user/{selfId}/block/{opponentId}:
+// the account state it changed, whose UserBlocks is the whole block list after the change.
 type BlockResponse struct {
 	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }

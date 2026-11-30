@@ -53,11 +53,20 @@ func (c *Client) AcceptFriendRequest(ctx context.Context, opponentID int64) (Fri
 // BlockUser blocks the player opponentID for the signed-in account, and returns the account state it changed,
 // including the block list with the new entry. Returns ErrNotConfigured when the service account is unset.
 func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {
-	opponent := strconv.FormatInt(opponentID, 10)
-	req := blockRequest{UserID: wireUserID(c.userID), OpponentUserID: wireUserID(opponent)}
+	req := blockRequest{UserID: wireUserID(c.userID), OpponentUserID: wireUserID(strconv.FormatInt(opponentID, 10))}
 
 	var resp BlockResponse
-	if err := c.Call(ctx, http.MethodPost, "user/"+c.userID+"/block/"+opponent, req, &resp); err != nil {
+	if err := c.Call(ctx, http.MethodPost, c.blockPath(opponentID), req, &resp); err != nil {
+		return BlockResponse{}, err
+	}
+	return resp, nil
+}
+
+// UnblockUser lifts the signed-in account's block on opponentID, and returns the account state it changed, including
+// the block list without it. Returns ErrNotConfigured when the service account is unset.
+func (c *Client) UnblockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {
+	var resp BlockResponse
+	if err := c.Call(ctx, http.MethodDelete, c.blockPath(opponentID), nil, &resp); err != nil {
 		return BlockResponse{}, err
 	}
 	return resp, nil
@@ -65,4 +74,8 @@ func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse
 
 func (c *Client) friendPath(opponentID int64) string {
 	return "user/" + c.userID + "/friend/" + strconv.FormatInt(opponentID, 10)
+}
+
+func (c *Client) blockPath(opponentID int64) string {
+	return "user/" + c.userID + "/block/" + strconv.FormatInt(opponentID, 10)
 }

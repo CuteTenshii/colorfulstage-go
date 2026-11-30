@@ -139,6 +139,12 @@ func TestFriendCallsNeedAccount(t *testing.T) {
 	if _, err := c.AcceptFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
 		t.Errorf("AcceptFriendRequest err = %v, want ErrNotConfigured", err)
 	}
+	if _, err := c.BlockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("BlockUser err = %v, want ErrNotConfigured", err)
+	}
+	if _, err := c.UnblockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("UnblockUser err = %v, want ErrNotConfigured", err)
+	}
 }
 
 // clientAcceptFriendRequestBody is the encrypted body the real game client sent to PUT user/{selfId}/friend/{id}:
@@ -208,9 +214,24 @@ func TestBlockUserSendsClientBody(t *testing.T) {
 	}
 }
 
-func TestBlockUserNeedsAccount(t *testing.T) {
-	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
-	if _, err := c.BlockUser(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
-		t.Errorf("err = %v, want ErrNotConfigured", err)
+func TestUnblockUserSendsNoBody(t *testing.T) {
+	var got friendCapture
+	c := serveFriend(t, &got)
+
+	resp, err := c.UnblockUser(context.Background(), 820678323033358338)
+	if err != nil {
+		t.Fatalf("UnblockUser: %v", err)
+	}
+	if got.method != http.MethodDelete {
+		t.Errorf("method = %s, want DELETE", got.method)
+	}
+	if got.uri != "/user/100000000000001/block/820678323033358338" {
+		t.Errorf("URI = %q, want the signed-in account's block path for the opponent", got.uri)
+	}
+	if len(got.body) != 0 {
+		t.Errorf("body = %x, want none", got.body)
+	}
+	if len(resp.UpdatedResources.UserBlocks) != 1 {
+		t.Errorf("blocks = %+v, want the reply's block list", resp.UpdatedResources.UserBlocks)
 	}
 }

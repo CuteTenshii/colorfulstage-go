@@ -342,7 +342,7 @@ All three answer with the same shape (`FriendResponse`): a single field, `update
 
 ## Block a player
 
-`POST user/{selfId}/block/{opponentId}`. Authenticated. **Verified** by decrypting a real client request and its response.
+`POST` and `DELETE` on `user/{selfId}/block/{opponentId}`. Authenticated. **Verified** by decrypting a real client request to block and the responses to blocking and unblocking.
 
 Blocks the player `{opponentId}`. The body repeats both ids from the path, each as a MessagePack **uint64** (`0xcf`), in this order:
 
@@ -359,7 +359,9 @@ The library sends it as `BlockUser`. The response (`BlockResponse`) has a single
 | `blockStatus` | string | `standard_block` in the sample |
 | `opponentUserFriendProfile` | object | the blocked player's summary, the same shape as in a [friend](#partial-reads) entry |
 
-**Unverified:** unblocking, the other `blockStatus` values, whether blocking a friend or a player with a pending request also removes it from `userFriends`, and whether `userBlocks` is a [partial-read](#partial-reads) section.
+The `DELETE` lifts the block; it has no body. The library sends it as `UnblockUser`. It answers in the same shape, with `userBlocks` sent empty once the last block is lifted.
+
+**Unverified:** the other `blockStatus` values, whether blocking a friend or a player with a pending request also removes it from `userFriends`, and whether `userBlocks` is a [partial-read](#partial-reads) section.
 
 ## Login status
 
