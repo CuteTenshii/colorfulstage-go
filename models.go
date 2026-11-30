@@ -306,6 +306,18 @@ type ProfileHonorResponse struct {
 	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
 }
 
+// friendRequestRequest is the body of POST user/{self}/friend/{opponentId}, in the client's field order.
+type friendRequestRequest struct {
+	Message                   string `msgpack:"message"`
+	FriendRequestSentLocation string `msgpack:"friendRequestSentLocation"`
+}
+
+// FriendResponse is the game's response to sending (POST) or cancelling (DELETE) a friend request at
+// user/{selfId}/friend/{opponentId}: the account state it changed, whose UserFriends is the whole friend list after.
+type FriendResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
 // loginStatusRequest is the body of PUT user/{self}/login-status.
 type loginStatusRequest struct {
 	LoginStatus string `msgpack:"loginStatus"`
@@ -949,21 +961,25 @@ type UserViewableAppeal struct {
 	AppealIDs []int `msgpack:"appealIds"`
 }
 
-// UserFriend is one friend or friend request of the account. FriendStatus is e.g. "pending_request" for a request
-// not yet answered, which expires at RequestExpiredAt (epoch milliseconds); Message is the note sent with it.
+// UserFriend is one friend or friend request of the account. FriendStatus is "sent_request" for a request the account
+// sent, "pending_request" for one not yet answered, both expiring at RequestExpiredAt (epoch milliseconds), or
+// "friend" once accepted at ApprovedAt; Message is the note sent with it. ApprovedAt is nil on a request.
 type UserFriend struct {
 	OpponentUserID            int64             `msgpack:"opponentUserId"`
 	FriendStatus              string            `msgpack:"friendStatus"`
 	IsFavorite                bool              `msgpack:"isFavorite"`
 	Message                   string            `msgpack:"message"`
 	RequestExpiredAt          int64             `msgpack:"requestExpiredAt"`
+	ApprovedAt                *int64            `msgpack:"approvedAt"`
 	UserLoginStatus           UserLoginStatus   `msgpack:"userLoginStatus"`
 	OpponentUserFriendProfile UserFriendProfile `msgpack:"opponentUserFriendProfile"`
 }
 
-// UserLoginStatus is whether the other player is online; LoginStatus is e.g. "offline".
+// UserLoginStatus is whether the other player is online; LoginStatus is e.g. "online" or "offline".
+// LoginStatusUpdatedAt (epoch milliseconds) was sent only with "online" in the samples.
 type UserLoginStatus struct {
-	LoginStatus string `msgpack:"loginStatus"`
+	LoginStatus          string `msgpack:"loginStatus"`
+	LoginStatusUpdatedAt *int64 `msgpack:"loginStatusUpdatedAt"`
 }
 
 // UserFriendProfile is the summary of the other player shown in the friend list: their name, profile, and the card

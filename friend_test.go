@@ -1,0 +1,132 @@
+package colorfulstage
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+// clientSendFriendRequestBody is the encrypted body the real game client sent to POST user/{selfId}/friend/{id}.
+const clientSendFriendRequestBody = "158292b9a6885acd78398d76c612c9241a279a095c870853bbf2aabd25c1a008" +
+	"0a7fe3be950903d578fceb86bbc7b6202728b89a5173dc627b0afebcd5501631" +
+	"492e28e1c3eaed0e688dbf797f338536"
+
+type friendCapture struct {
+	method, uri, token string
+	body               []byte
+}
+
+// serveFriend fakes sign-in plus the user/{id}/friend/{opponentId} calls, recording the request into got.
+func serveFriend(t *testing.T, got *friendCapture) *Client {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("PUT /user/{id}/auth", func(w http.ResponseWriter, _ *http.Request) {
+		reply(t, w, userAuthResponse{SessionToken: "sess-1", AssetVersion: "a", DataVersion: "d"})
+	})
+	handle := func(w http.ResponseWriter, r *http.Request) {
+		got.method = r.Method
+		got.uri = r.URL.RequestURI()
+		got.token = r.Header.Get("X-Session-Token")
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("read body: %v", err)
+		}
+		got.body = raw
+		reply(t, w, map[string]any{"updatedResources": map[string]any{
+			"now": int64(1796001622734),
+			"userFriends": []map[string]any{{
+				"opponentUserId":   int64(750006379426656260),
+				"message":          "hello",
+				"friendStatus":     "friend",
+				"isFavorite":       false,
+				"requestExpiredAt": int64(1783512577072),
+				"approvedAt":       int64(1782908230433),
+				"userLoginStatus": map[string]any{
+					"loginStatus": "online", "loginStatusUpdatedAt": int64(1796001476323),
+				},
+			}},
+		}})
+	}
+	mux.HandleFunc("/user/{id}/friend/{opponent}", handle)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return newTestClient(t, srv.URL+"/", testConfig())
+}
+
+func TestSendFriendRequestSendsClientBody(t *testing.T) {
+	var got friendCapture
+	c := serveFriend(t, &got)
+
+	resp, err := c.SendFriendRequest(context.Background(), 820678323033358338,
+		"Hi there! Nice to meet you!", FriendRequestLocationIDSearch)
+	if err != nil {
+		t.Fatalf("SendFriendRequest: %v", err)
+	}
+	friends := resp.UpdatedResources.UserFriends
+	if len(friends) != 1 || friends[0].OpponentUserID != 750006379426656260 {
+		t.Fatalf("friends = %+v, want the reply's friend list", friends)
+	}
+	status := friends[0].UserLoginStatus
+	if status.LoginStatus != "online" || status.LoginStatusUpdatedAt == nil ||
+		*status.LoginStatusUpdatedAt != 1796001476323 {
+		t.Errorf("login status = %+v, want online since 1796001476323", status)
+	}
+	if got.method != http.MethodPost {
+		t.Errorf("method = %s, want POST", got.method)
+	}
+	if got.uri != "/user/100000000000001/friend/820678323033358338" {
+		t.Errorf("URI = %q, want the signed-in account's friend path for the opponent", got.uri)
+	}
+	if got.token != "sess-1" {
+		t.Errorf("X-Session-Token = %q, want the auth session token", got.token)
+	}
+	if want := mustDecodeHex(t, clientSendFriendRequestBody); !bytes.Equal(got.body, want) {
+		t.Errorf("body = %x, want the captured client body %x", got.body, want)
+	}
+}
+
+func TestCancelFriendRequestDecodesFriendList(t *testing.T) {
+	var got friendCapture
+	c := serveFriend(t, &got)
+
+	resp, err := c.CancelFriendRequest(context.Background(), 820678323033358338)
+	if err != nil {
+		t.Fatalf("CancelFriendRequest: %v", err)
+	}
+	if got.method != http.MethodDelete {
+		t.Errorf("method = %s, want DELETE", got.method)
+	}
+	if want := "/user/100000000000001/friend/820678323033358338?type=cancel_friend_request"; got.uri != want {
+		t.Errorf("URI = %q, want %q", got.uri, want)
+	}
+	if len(got.body) != 0 {
+		t.Errorf("body = %x, want none", got.body)
+	}
+
+	friends := resp.UpdatedResources.UserFriends
+	if len(friends) != 1 {
+		t.Fatalf("friends = %+v, want the one remaining friend", friends)
+	}
+	f := friends[0]
+	if f.OpponentUserID != 750006379426656260 || f.FriendStatus != "friend" {
+		t.Errorf("friend = %+v, want the reply's accepted friend", f)
+	}
+	if f.ApprovedAt == nil || *f.ApprovedAt != 1782908230433 {
+		t.Errorf("approvedAt = %v, want 1782908230433", f.ApprovedAt)
+	}
+}
+
+func TestFriendCallsNeedAccount(t *testing.T) {
+	c := newTestClient(t, "http://127.0.0.1:0/", Config{})
+	_, err := c.SendFriendRequest(context.Background(), 1, "", FriendRequestLocationIDSearch)
+	if !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("SendFriendRequest err = %v, want ErrNotConfigured", err)
+	}
+	if _, err := c.CancelFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("CancelFriendRequest err = %v, want ErrNotConfigured", err)
+	}
+}

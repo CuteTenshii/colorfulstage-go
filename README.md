@@ -44,6 +44,7 @@ The client exposes:
 - `GetAgeInfo(ctx)` reads the birth date the signed-in account entered, and its age (`AgeInfoResponse`). The date fields are nil if none was entered. The server refuses it for any other account.
 - `SetProfileHonors(ctx, honors...)` replaces the titles the signed-in account displays on its profile (`ProfileHonorResponse`). With no honors it clears them all.
 - `SetLoginStatus(ctx, status)` tells the server where in the game the signed-in account is, such as `LoginStatusOwnMySekai`, which its friends see in their friend list.
+- `SendFriendRequest(ctx, opponentID, message, location)` sends a player a friend request with a note, and `CancelFriendRequest(ctx, opponentID)` withdraws one. Both return the friend list afterwards (`FriendResponse`).
 - `GetModuleMaintenance(ctx, module)` reports whether one game module, such as `ModuleMySekai`, is under its own maintenance while the rest of the game stays up (`ModuleMaintenanceResponse`).
 - `ReportDeviceIntegrity(ctx)` sends the anti-cheat report the game client posts, stating a clean device (no jailbreak, root, emulator or debugger).
 - `GetSystem(ctx)` and `GetInformation(ctx)` read server status and in-game news, no account needed. See [Server status and news](#server-status-and-news).
@@ -98,7 +99,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## Errors
 
-`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `GetAgeInfo`, `SetProfileHonors`, `SetLoginStatus`, `GetModuleMaintenance`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
+`GetProfile`, `GetSuite`, `HomeRefresh`, `GetPresentHistory`, `ClaimPresents`, `ReadTopic`, `StartLive`, `FinishLive`, `UnlockLiveResultVoice`, `GetAgeInfo`, `SetProfileHonors`, `SetLoginStatus`, `SendFriendRequest`, `CancelFriendRequest`, `GetModuleMaintenance`, `ReportDeviceIntegrity`, `GetSystem`, `GetInformation` and `Call` return sentinel errors to match with `errors.Is`: `ErrNotConfigured`, `ErrNotFound`, `ErrRateLimited`, and `ErrMaintenance`.
 
 ## The build it targets
 

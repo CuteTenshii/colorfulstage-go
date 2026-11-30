@@ -321,6 +321,23 @@ The library sends it as `SetProfileHonors`. The response (`ProfileHonorResponse`
 
 **Unverified:** the response to setting honors, the slot count, the other `profileHonorType` values and a bonds honor's entry, and what the server answers for an honor the account does not own.
 
+## Friend requests
+
+`POST user/{selfId}/friend/{opponentId}` and `DELETE user/{selfId}/friend/{opponentId}?type=cancel_friend_request`. Authenticated. **Verified** by decrypting a real client request to send one, and the responses to sending and to cancelling it.
+
+Sends a friend request to the player `{opponentId}`. The body, in this order:
+
+| Field | Type | Holds |
+|---|---|---|
+| `message` | string | the note shown with the request |
+| `friendRequestSentLocation` | string | the screen it was sent from: `id_search` after looking the player up by id (`FriendRequestLocationIDSearch`) |
+
+The library sends it as `SendFriendRequest`. The `DELETE` withdraws a pending request the account sent; it has no body. The library sends it as `CancelFriendRequest`.
+
+Both answer with the same shape (`FriendResponse`): a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s` and `userFriends`, the whole friend list after the change (see [partial reads](#partial-reads) for the entry fields). The send's response also carried `userHonorMissions`. In it the new request is listed with `friendStatus` `sent_request` and a `requestExpiredAt` exactly 7 days after the response's `now`.
+
+**Unverified:** the other `friendRequestSentLocation` values, the other `type` values of the `DELETE` (removing a friend, rejecting a request), and what the server answers for a player whose `friendRequestScope` refuses requests.
+
 ## Login status
 
 `PUT user/{selfId}/login-status`. Authenticated. **Verified** by decrypting a real client request and its response.
@@ -413,7 +430,7 @@ A partial read always returns a base set of 14 keys, about 1 MB instead of 12: `
 
 A `name` value is the section's key in **singular** snake_case: `user_card` for `userCards`, `user_deck` for `userDecks`, `user_subscription` for `userSubscriptions`, `user_friend` for `userFriends`, and `user_gamedata` or `user_profile` for keys already singular. A plural (`user_cards`), camelCase (`userCards`), unknown, or empty name is silently ignored and the request still succeeds. The client sends `name=user_subscription` and `name=user_friend`; `userSubscriptions` was empty on the sampled account.
 
-Each `userFriends` entry (the same shape in the home refresh's `updatedResources`): `opponentUserId`, `friendStatus` (`pending_request` for a request not yet answered), `isFavorite`, `message` (the note sent with the request), `requestExpiredAt` (epoch milliseconds), `userLoginStatus.loginStatus` (`offline`, …), and `opponentUserFriendProfile`, which holds the other player's `name`, `userProfile`, `userCard` (the card shown as their icon, with the profile's card fields), `userProfileHonors`, `isMysekaiOwnerAcceptVisitForFriend`, and `userHonorMissions` and `userPlayerFrames` (both empty when sampled).
+Each `userFriends` entry (the same shape in the home refresh's `updatedResources`): `opponentUserId`, `friendStatus` (`sent_request` for a request the account sent, `pending_request` for one not yet answered, `friend` once accepted), `isFavorite`, `message` (the note sent with the request), `requestExpiredAt` (epoch milliseconds), `approvedAt` (epoch milliseconds, sent only on an accepted friend), `userLoginStatus.loginStatus` (`online`, `offline`, …; `online` came with `loginStatusUpdatedAt`, epoch milliseconds), and `opponentUserFriendProfile`, which holds the other player's `name`, `userProfile`, `userCard` (the card shown as their icon, with the profile's card fields), `userProfileHonors`, `isMysekaiOwnerAcceptVisitForFriend`, and `userHonorMissions` and `userPlayerFrames` (both empty when sampled).
 
 **Unverified:** which names exist beyond those tested: `user_gamedata`, `user_profile`, `user_config`, `user_charged_currency`, `user_tutorial`, `user_card`, `user_deck`, `user_character`, `user_unit`, `user_area`, `user_music`, `user_music_vocal`, `user_friend`, `user_subscription`.
 
