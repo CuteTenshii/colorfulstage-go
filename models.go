@@ -285,6 +285,27 @@ type AgeInfoResponse struct {
 	Age          *int  `msgpack:"age"` // in whole years, as the server computes it now
 }
 
+// ProfileHonor is one title to display, as sent to SetProfileHonors. It carries UserProfileHonor's fields in the
+// order the game client sends them; an ordinary honor has ProfileHonorType "normal" and BondsHonorViewType "none".
+type ProfileHonor struct {
+	Seq                int    `msgpack:"seq"` // the display slot, from 1
+	ProfileHonorType   string `msgpack:"profileHonorType"`
+	HonorID            int    `msgpack:"honorId"`
+	BondsHonorViewType string `msgpack:"bondsHonorViewType"`
+	BondsHonorWordID   int    `msgpack:"bondsHonorWordId"`
+	HonorLevel         int    `msgpack:"honorLevel"`
+}
+
+// profileHonorRequest is the body of PUT user/{self}/profile-honor.
+type profileHonorRequest struct {
+	ProfileHonors []ProfileHonor `msgpack:"profileHonors"`
+}
+
+// ProfileHonorResponse is the game's PUT user/{selfId}/profile-honor response: the account's base state.
+type ProfileHonorResponse struct {
+	UpdatedResources HomeUpdatedResources `msgpack:"updatedResources"`
+}
+
 // loginStatusRequest is the body of PUT user/{self}/login-status.
 type loginStatusRequest struct {
 	LoginStatus string `msgpack:"loginStatus"`

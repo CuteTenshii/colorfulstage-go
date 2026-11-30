@@ -302,6 +302,25 @@ An account that never entered a birth date gets only `userId`; the library leave
 
 **Unverified:** what `na` selects (probably the North America region), and the request that sets the birth date.
 
+## Profile honors
+
+`PUT user/{selfId}/profile-honor`. Authenticated. **Verified** by decrypting two real client requests and a response.
+
+Replaces the titles the account displays on its profile. The body has one field, `profileHonors`: the full list of displayed titles, one entry per slot. The client sends an empty array to clear every slot. Each entry carries the [profile](#view-a-players-profile)'s `userProfileHonors` fields without `userId`, in this order:
+
+| Field | Type | Holds |
+|---|---|---|
+| `seq` | int | the display slot, from `1` |
+| `profileHonorType` | string | `normal` for an ordinary honor |
+| `honorId` | int | |
+| `bondsHonorViewType` | string | `none` for an ordinary honor |
+| `bondsHonorWordId` | int | `0` for an ordinary honor |
+| `honorLevel` | int | |
+
+The library sends it as `SetProfileHonors`. The response (`ProfileHonorResponse`) has a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s` in the sample, from clearing every slot. It does not echo the new honors.
+
+**Unverified:** the response to setting honors, the slot count, the other `profileHonorType` values and a bonds honor's entry, and what the server answers for an honor the account does not own.
+
 ## Login status
 
 `PUT user/{selfId}/login-status`. Authenticated. **Verified** by decrypting a real client request and its response.
