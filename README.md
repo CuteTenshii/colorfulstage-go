@@ -1,5 +1,6 @@
 # colorfulstage-go
 
+[![CI](https://github.com/CuteTenshii/colorfulstage-go/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/CuteTenshii/colorfulstage-go/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/CuteTenshii/colorfulstage-go.svg)](https://pkg.go.dev/github.com/CuteTenshii/colorfulstage-go)
 
 An unofficial Go client for Project SEKAI: Colorful Stage! (EN), reverse-engineered from the iOS app. It reads other players' public profiles through the game's private API, signing in with a game account you register.
