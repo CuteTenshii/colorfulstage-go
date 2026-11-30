@@ -323,7 +323,7 @@ The library sends it as `SetProfileHonors`. The response (`ProfileHonorResponse`
 
 ## Friend requests
 
-`POST user/{selfId}/friend/{opponentId}` and `DELETE user/{selfId}/friend/{opponentId}?type=cancel_friend_request`. Authenticated. **Verified** by decrypting a real client request to send one, and the responses to sending and to cancelling it.
+`POST`, `PUT` and `DELETE` on `user/{selfId}/friend/{opponentId}`. Authenticated. **Verified** by decrypting real client requests to send and accept one, and the responses to sending, cancelling and accepting.
 
 Sends a friend request to the player `{opponentId}`. The body, in this order:
 
@@ -334,7 +334,9 @@ Sends a friend request to the player `{opponentId}`. The body, in this order:
 
 The library sends it as `SendFriendRequest`. The `DELETE` withdraws a pending request the account sent; it has no body. The library sends it as `CancelFriendRequest`.
 
-Both answer with the same shape (`FriendResponse`): a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s` and `userFriends`, the whole friend list after the change (see [partial reads](#partial-reads) for the entry fields). The send's response also carried `userHonorMissions`. In it the new request is listed with `friendStatus` `sent_request` and a `requestExpiredAt` exactly 7 days after the response's `now`.
+The `PUT` accepts a pending request `{opponentId}` sent to the account. Its body is an encrypted **empty** plaintext, a single block of PKCS7 padding, not a MessagePack value and not an absent body. The library sends it as `AcceptFriendRequest`. It answers in the same shape as the others (`FriendResponse`), with `userHonorMissions` too: the accepted player is listed as `friend`, with `approvedAt` equal to the response's `now` and the `requestExpiredAt` of the request it accepted.
+
+All three answer with the same shape (`FriendResponse`): a single field, `updatedResources`, holding the 14 [partial-read](#partial-reads) base keys plus `userBeginnerMissionV2s` and `userFriends`, the whole friend list after the change (see [partial reads](#partial-reads) for the entry fields). The send's response also carried `userHonorMissions`. In it the new request is listed with `friendStatus` `sent_request` and a `requestExpiredAt` exactly 7 days after the response's `now`. Sending again while that request is pending succeeds, observed live: the list still holds one entry, its `requestExpiredAt` reset to 7 days after the new send.
 
 **Unverified:** the other `friendRequestSentLocation` values, the other `type` values of the `DELETE` (removing a friend, rejecting a request), and what the server answers for a player whose `friendRequestScope` refuses requests.
 

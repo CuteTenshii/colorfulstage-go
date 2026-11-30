@@ -39,6 +39,17 @@ func (c *Client) CancelFriendRequest(ctx context.Context, opponentID int64) (Fri
 	return resp, nil
 }
 
+// AcceptFriendRequest accepts the pending friend request opponentID sent to the signed-in account, and returns the
+// account state it changed, including the friend list with opponentID now a "friend". The client sends an encrypted
+// empty body, which emptyBody reproduces. Returns ErrNotConfigured when the service account is unset.
+func (c *Client) AcceptFriendRequest(ctx context.Context, opponentID int64) (FriendResponse, error) {
+	var resp FriendResponse
+	if err := c.Call(ctx, http.MethodPut, c.friendPath(opponentID), emptyBody{}, &resp); err != nil {
+		return FriendResponse{}, err
+	}
+	return resp, nil
+}
+
 // BlockUser blocks the player opponentID for the signed-in account, and returns the account state it changed,
 // including the block list with the new entry. Returns ErrNotConfigured when the service account is unset.
 func (c *Client) BlockUser(ctx context.Context, opponentID int64) (BlockResponse, error) {

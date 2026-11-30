@@ -37,3 +37,10 @@ func (id wireUserID) EncodeMsgpack(enc *msgpack.Encoder) error {
 	}
 	return enc.EncodeUint64(n)
 }
+
+// emptyBody encodes to zero bytes, so packRequest sends an encrypted body holding nothing but padding, as the client
+// does for some writes. A nil body would send no body at all.
+type emptyBody struct{}
+
+// EncodeMsgpack implements msgpack.CustomEncoder.
+func (emptyBody) EncodeMsgpack(*msgpack.Encoder) error { return nil }

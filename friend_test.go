@@ -136,6 +136,35 @@ func TestFriendCallsNeedAccount(t *testing.T) {
 	if _, err := c.CancelFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
 		t.Errorf("CancelFriendRequest err = %v, want ErrNotConfigured", err)
 	}
+	if _, err := c.AcceptFriendRequest(context.Background(), 1); !errors.Is(err, ErrNotConfigured) {
+		t.Errorf("AcceptFriendRequest err = %v, want ErrNotConfigured", err)
+	}
+}
+
+// clientAcceptFriendRequestBody is the encrypted body the real game client sent to PUT user/{selfId}/friend/{id}:
+// an empty plaintext, so one block of padding.
+const clientAcceptFriendRequestBody = "6c4d284a2db6ee40d937a00e5bb80e74"
+
+func TestAcceptFriendRequestSendsClientBody(t *testing.T) {
+	var got friendCapture
+	c := serveFriend(t, &got)
+
+	resp, err := c.AcceptFriendRequest(context.Background(), 820678323033358338)
+	if err != nil {
+		t.Fatalf("AcceptFriendRequest: %v", err)
+	}
+	if friends := resp.UpdatedResources.UserFriends; len(friends) != 1 || friends[0].FriendStatus != "friend" {
+		t.Errorf("friends = %+v, want the reply's friend list", friends)
+	}
+	if got.method != http.MethodPut {
+		t.Errorf("method = %s, want PUT", got.method)
+	}
+	if got.uri != "/user/100000000000001/friend/820678323033358338" {
+		t.Errorf("URI = %q, want the signed-in account's friend path for the opponent", got.uri)
+	}
+	if want := mustDecodeHex(t, clientAcceptFriendRequestBody); !bytes.Equal(got.body, want) {
+		t.Errorf("body = %x, want the captured client body %x", got.body, want)
+	}
 }
 
 // clientBlockPlaintext is the plaintext layout of a captured client POST user/{selfId}/block/{id}, with the test
