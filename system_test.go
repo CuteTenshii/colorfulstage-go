@@ -130,7 +130,12 @@ func TestGetSystemSendsInstallIDWhenConfigured(t *testing.T) {
 func TestGetSystemMaintenance(t *testing.T) {
 	c := servePublic(t, &fakePublic{status: http.StatusServiceUnavailable}, Config{})
 
-	if _, err := c.GetSystem(context.Background()); !errors.Is(err, ErrMaintenance) {
+	_, err := c.GetSystem(context.Background())
+	if !errors.Is(err, ErrMaintenance) {
 		t.Errorf("err = %v, want ErrMaintenance", err)
+	}
+	var se *StatusError
+	if !errors.As(err, &se) || se.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("err = %v, want a *StatusError with status 503", err)
 	}
 }

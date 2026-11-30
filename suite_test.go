@@ -7,8 +7,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/carlmjohnson/requests"
 )
 
 func intptr(n int) *int { return &n }
@@ -124,7 +122,7 @@ func TestGetSuiteForbidden(t *testing.T) {
 	c := serveSuite(t, "100000000000002", SuiteResponse{}, &paths)
 
 	_, err := c.GetSuite(context.Background())
-	if !requests.HasStatusErr(err, http.StatusForbidden) {
+	if !hasStatus(err, http.StatusForbidden) {
 		t.Errorf("err = %v, want a 403 status error", err)
 	}
 	if len(paths) != 2 {

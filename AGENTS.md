@@ -39,7 +39,7 @@ The request pipeline crosses several files:
   - `callSessionless` sends no token or versions. It backs registration (`POST user`), auth itself
     (`PUT user/{id}/auth`), and the public `system` and `information` reads, which work on a client with an empty
     `Config`.
-  - Both map HTTP 404/429/503 onto the sentinel errors through `classify`.
+  - Both return a `*StatusError` for a non-2xx reply; it unwraps to the sentinel error for 404/429/503.
 - **Sessions** (`auth.go`): `currentSession` holds `c.mu` across sign-in so concurrent callers share one auth. It
   checks the in-process cache, then the optional `SessionStore` (session JSON-encoded), then authenticates. The TTL is
   a conservative 30 minutes because the real token lifetime is unknown.

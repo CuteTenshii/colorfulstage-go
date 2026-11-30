@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/carlmjohnson/requests"
 )
 
 func strptr(s string) *string { return &s }
@@ -173,7 +171,7 @@ func TestGetProfileGivesUpAfterSecondRejection(t *testing.T) {
 	c := serveGame(t, g)
 
 	_, err := c.GetProfile(context.Background(), "100000000000002")
-	if !requests.HasStatusErr(err, http.StatusForbidden) {
+	if !hasStatus(err, http.StatusForbidden) {
 		t.Errorf("err = %v, want a 403 status error", err)
 	}
 	if g.authCalls != 2 {

@@ -8,11 +8,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
-	"github.com/carlmjohnson/requests"
 	"github.com/google/uuid"
 )
 
@@ -101,32 +102,68 @@ func (c *Client) configured() bool {
 // baseHeaders builds the common game-API request headers. The session token and the asset/data versions are omitted
 // when empty: the auth and registration calls carry no versions (the client has not learned them yet), and only
 // authenticated calls send the versions the auth response returned.
-func (c *Client) baseHeaders(assetVersion, dataVersion, sessionToken string) map[string]string {
-	h := map[string]string{
-		"Accept":            octetStream,
-		"Content-Type":      octetStream,
-		"X-App-Version":     appVersion,
-		"X-App-Hash":        appHash,
-		"X-Platform":        platformHeader,
-		"X-Unity-Version":   unityVersionHeader,
-		"X-DeviceModel":     deviceModel,
-		"X-OperatingSystem": operatingSystem,
-		"X-Request-Id":      uuid.NewString(),
-	}
+func (c *Client) baseHeaders(assetVersion, dataVersion, sessionToken string) http.Header {
+	h := http.Header{}
+	h.Set("User-Agent", userAgent)
+	h.Set("Accept", octetStream)
+	h.Set("Content-Type", octetStream)
+	h.Set("X-App-Version", appVersion)
+	h.Set("X-App-Hash", appHash)
+	h.Set("X-Platform", platformHeader)
+	h.Set("X-Unity-Version", unityVersionHeader)
+	h.Set("X-DeviceModel", deviceModel)
+	h.Set("X-OperatingSystem", operatingSystem)
+	h.Set("X-Request-Id", uuid.NewString())
 	// GetSystem and GetInformation work on a client with no account, so there may be no install id to send.
 	if c.cfg.DeviceID != "" {
-		h["X-Install-Id"] = c.cfg.DeviceID
+		h.Set("X-Install-Id", c.cfg.DeviceID)
 	}
 	if assetVersion != "" {
-		h["X-Asset-Version"] = assetVersion
+		h.Set("X-Asset-Version", assetVersion)
 	}
 	if dataVersion != "" {
-		h["X-Data-Version"] = dataVersion
+		h.Set("X-Data-Version", dataVersion)
 	}
 	if sessionToken != "" {
-		h["X-Session-Token"] = sessionToken
+		h.Set("X-Session-Token", sessionToken)
 	}
 	return h
+}
+
+// StatusError is the error for a game-API response outside 2xx. For 404, 429 and 503 it unwraps to ErrNotFound,
+// ErrRateLimited or ErrMaintenance, so errors.Is matches the sentinel and errors.As still finds the status.
+type StatusError struct {
+	Method     string
+	Path       string
+	StatusCode int
+}
+
+func (e *StatusError) Error() string {
+	if sentinel := e.Unwrap(); sentinel != nil {
+		return fmt.Sprintf("%v (%s %s: status %d)", sentinel, e.Method, e.Path, e.StatusCode)
+	}
+	return fmt.Sprintf("colorfulstage: %s %s: unexpected status %d %s",
+		e.Method, e.Path, e.StatusCode, http.StatusText(e.StatusCode))
+}
+
+// Unwrap returns the sentinel error for the status code, or nil when it has none.
+func (e *StatusError) Unwrap() error {
+	switch e.StatusCode {
+	case http.StatusNotFound:
+		return ErrNotFound
+	case http.StatusTooManyRequests:
+		return ErrRateLimited
+	case http.StatusServiceUnavailable:
+		return ErrMaintenance
+	default:
+		return nil
+	}
+}
+
+// hasStatus reports whether err is a *StatusError with one of the given codes.
+func hasStatus(err error, codes ...int) bool {
+	var se *StatusError
+	return errors.As(err, &se) && slices.Contains(codes, se.StatusCode)
 }
 
 // Call sends an authenticated request to an arbitrary API path and decodes the MessagePack response into out (nil to
@@ -138,96 +175,77 @@ func (c *Client) Call(ctx context.Context, method, path string, reqBody, out any
 	if !c.configured() {
 		return ErrNotConfigured
 	}
-
-	var err error
-	for attempt := range 2 {
-		var sess session
-		sess, err = c.currentSession(ctx)
-		if err != nil {
-			return err
-		}
-
-		builder := requests.URL(c.baseURL + path).Method(method).UserAgent(userAgent)
-		for name, value := range c.baseHeaders(sess.AssetVersion, sess.DataVersion, sess.Token) {
-			builder = builder.Header(name, value)
-		}
-		if reqBody != nil {
-			var body []byte
-			if body, err = packRequest(reqBody); err != nil {
-				return err
-			}
-			builder = builder.BodyBytes(body)
-		}
-
-		var buf bytes.Buffer
-		respHeaders := http.Header{}
-		// Headers are copied before the status check so a rotated token is kept even from an error response.
-		err = builder.
-			CopyHeaders(respHeaders).
-			AddValidator(requests.DefaultValidator).
-			ToBytesBuffer(&buf).
-			Fetch(ctx)
-		if token := respHeaders.Get("X-Session-Token"); token != "" {
-			c.rotateSession(ctx, sess, token)
-		}
-		if err != nil {
-			// A token already replaced by rotation is answered with 403, not 401.
-			if requests.HasStatusErr(err, http.StatusUnauthorized, http.StatusForbidden) && attempt == 0 {
-				c.invalidateSession(ctx)
-				continue
-			}
-			return classify(err)
-		}
-
-		if out != nil && buf.Len() > 0 {
-			if derr := unpackResponse(buf.Bytes(), out); derr != nil {
-				return fmt.Errorf("colorfulstage: decode response: %w", derr)
-			}
-		}
-		return nil
+	err := c.callWithSession(ctx, method, path, reqBody, out)
+	// A token already replaced by rotation is answered with 403, not 401.
+	if hasStatus(err, http.StatusUnauthorized, http.StatusForbidden) {
+		c.invalidateSession(ctx)
+		err = c.callWithSession(ctx, method, path, reqBody, out)
 	}
-	return fmt.Errorf("colorfulstage: session rejected after renewal: %w", err)
+	return err
+}
+
+// callWithSession makes one authenticated attempt, keeping the rotated session token even from an error response.
+func (c *Client) callWithSession(ctx context.Context, method, path string, reqBody, out any) error {
+	sess, err := c.currentSession(ctx)
+	if err != nil {
+		return err
+	}
+	respHeaders, err := c.send(ctx, method, path,
+		c.baseHeaders(sess.AssetVersion, sess.DataVersion, sess.Token), reqBody, out)
+	if token := respHeaders.Get("X-Session-Token"); token != "" {
+		c.rotateSession(ctx, sess, token)
+	}
+	return err
 }
 
 // callSessionless sends a request with no session token or asset/data versions and decodes the MessagePack response
 // into out (nil to ignore the body). It backs the calls that run before or without a sign-in: registration, auth
 // itself, and the public system/information reads.
 func (c *Client) callSessionless(ctx context.Context, method, path string, reqBody, out any) error {
-	builder := requests.URL(c.baseURL + path).Method(method).UserAgent(userAgent)
-	for name, value := range c.baseHeaders("", "", "") {
-		builder = builder.Header(name, value)
-	}
-	if reqBody != nil {
-		body, err := packRequest(reqBody)
-		if err != nil {
-			return err
-		}
-		builder = builder.BodyBytes(body)
-	}
-
-	var buf bytes.Buffer
-	if err := builder.ToBytesBuffer(&buf).Fetch(ctx); err != nil {
-		return classify(err)
-	}
-	if out != nil && buf.Len() > 0 {
-		if err := unpackResponse(buf.Bytes(), out); err != nil {
-			return fmt.Errorf("colorfulstage: decode response: %w", err)
-		}
-	}
-	return nil
+	_, err := c.send(ctx, method, path, c.baseHeaders("", "", ""), reqBody, out)
+	return err
 }
 
-// classify maps a game-API HTTP failure onto a sentinel error, keeping the original for context. Unknown failures
-// pass through unchanged.
-func classify(err error) error {
-	switch {
-	case requests.HasStatusErr(err, http.StatusNotFound):
-		return fmt.Errorf("%w: %v", ErrNotFound, err)
-	case requests.HasStatusErr(err, http.StatusTooManyRequests):
-		return fmt.Errorf("%w: %v", ErrRateLimited, err)
-	case requests.HasStatusErr(err, http.StatusServiceUnavailable):
-		return fmt.Errorf("%w: %v", ErrMaintenance, err)
-	default:
-		return err
+// send performs one request and decodes the MessagePack response into out (nil, or an empty body, skips decoding). It
+// returns the response headers even with a non-2xx status, which is a *StatusError; they are nil only when no response
+// arrived.
+func (c *Client) send(
+	ctx context.Context, method, path string, headers http.Header, reqBody, out any,
+) (http.Header, error) {
+	var body io.Reader
+	if reqBody != nil {
+		packed, err := packRequest(reqBody)
+		if err != nil {
+			return nil, err
+		}
+		body = bytes.NewReader(packed)
 	}
+
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
+	if err != nil {
+		return nil, fmt.Errorf("colorfulstage: build request: %w", err)
+	}
+	req.Header = headers
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("colorfulstage: %s %s: %w", method, path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	// Read before the status check so an error body is drained too and the connection can be reused.
+	respBody, err := io.ReadAll(resp.Body)
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return resp.Header, &StatusError{Method: method, Path: path, StatusCode: resp.StatusCode}
+	}
+	if err != nil {
+		return resp.Header, fmt.Errorf("colorfulstage: %s %s: read response: %w", method, path, err)
+	}
+	if out == nil || len(respBody) == 0 {
+		return resp.Header, nil
+	}
+	if err := unpackResponse(respBody, out); err != nil {
+		return resp.Header, fmt.Errorf("colorfulstage: decode response: %w", err)
+	}
+	return resp.Header, nil
 }
