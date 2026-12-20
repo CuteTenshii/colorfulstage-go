@@ -2,7 +2,7 @@
 
 Reverse-engineering notes for the Project SEKAI: Colorful Stage! (EN) game API: hosts, transport, headers, endpoints, field layouts, and how each value was recovered.
 
-Source: the Global/EN iOS client, `com.sega.ColorfulStage.en`, version 6.1.5 (build 118), decrypted and dumped on 2026-11-28. Hosts, keys, versions, and field layouts are tied to that build and will drift as the game updates. JP runs under `sekai.colorfulpalette.org` with its own accounts and version track; this file covers EN only.
+Source: the Global/EN iOS client, `com.sega.ColorfulStage.en`, version 6.1.5 (build 118), decrypted and dumped on 2026-11-28. Hosts, keys, versions, and field layouts are tied to that build and will drift as the game updates. JP runs under `sekai.colorfulpalette.org` with its own accounts and version track; this file covers EN only. Re-checked against 6.1.6 (build 119) on 2026-12-20: the AES key and IV, the JWT secret, the metadata XOR key and its offset, and the Unity version are unchanged.
 
 Unverified claims are marked **Unverified** where they appear.
 
@@ -51,10 +51,10 @@ The client sets these on game-API calls (names come from the client's header con
 
 These identify one App Store binary and change only with a new release, so the colorfulstage library pins them as constants and bumps them together on each game update.
 
-| Header | Value for 6.1.5 (EN) | Source |
+| Header | Value | Source |
 |---|---|---|
-| `X-App-Version` | `6.1.5` | `ClientConfig.ClientVersion`, the app version string |
-| `X-App-Hash` | `6509628a-73ca-468f-aed7-25454d94cf34` | Not a plaintext string in the IPA (`ClientAppHash` is set at runtime). Read it from a traffic capture, where it is the last path segment of the `game-version` request and the `X-App-Hash` header, or from a community tracker |
+| `X-App-Version` | [`appVersion`](../client.go#L25) in `client.go` | `ClientConfig.ClientVersion`, the app version string |
+| `X-App-Hash` | [`appHash`](../client.go#L26) in `client.go` | Not a plaintext string in the IPA (`ClientAppHash` is set at runtime). Read it from a traffic capture, where it is the last path segment of the `game-version` request and the `X-App-Hash` header, or from a community tracker |
 | `X-Platform` | `iOS` | platform tag (`iOS` / `Android`) |
 | `X-Unity-Version` | `2022.3.62f2` | Unity runtime version, also in `Data/globalgamemanagers` |
 | `X-DeviceModel` | any plausible value | `SystemInfo.deviceModel` |
@@ -102,7 +102,7 @@ Each endpoint, with its request and response fields, is documented in [pjsk-endp
 
 The client is Unity il2cpp (il2cpp v31, metadata v31). Plain string search over the IPA finds nothing useful because `global-metadata.dat` is obfuscated.
 
-1. **Deobfuscate the metadata.** `UnityFramework` mmaps the file and XORs it byte-for-byte against a 128-byte repeating key stored in the binary. In the 6.1.5 build that key is referenced at virtual address `0x5e94d20` (file offset `0x5a94d20`, since the text segment loads at `0x400000` with data offset 0), read in `sub_405c84`, the function that opens `Metadata/global-metadata.dat`. The metadata header fields are also shuffled out of the normal il2cpp order, so a dumper that reads the header blind will reject the file. XOR first, then feed the plaintext to the dumper, which re-reads the header itself.
+1. **Deobfuscate the metadata.** `UnityFramework` mmaps the file and XORs it byte-for-byte against a 128-byte repeating key stored in the binary. In the 6.1.5 build that key is referenced at virtual address `0x5e94d20` (file offset `0x5a94d20`, since the text segment loads at `0x400000` with data offset 0), read in `sub_405c84`, the function that opens `Metadata/global-metadata.dat`. The 6.1.6 binary holds the same key at the same file offset. The metadata header fields are also shuffled out of the normal il2cpp order, so a dumper that reads the header blind will reject the file. XOR first, then feed the plaintext to the dumper, which re-reads the header itself.
 
 2. **Dump.** Run Il2CppDumper against the `UnityFramework` binary and the XOR-decrypted `global-metadata.dat`. It auto-detects CodeRegistration and MetadataRegistration and emits `dump.cs`, `il2cpp.h`, `script.json`, and `stringliteral.json`.
 

@@ -106,7 +106,7 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 ## The build it targets
 
-The client is pinned to one App Store build (EN v6.1.5): app version, hash, crypto key and IV, Unity version, and a spoofed device, all constants in `client.go`. When the game updates and that build stops being accepted, bump them from a fresh IPA. The asset and data versions are not pinned. The client learns them from the sign-in.
+The client is pinned to one App Store build of the EN game: the app version, hash, Unity version and a spoofed device in [`client.go`](client.go#L22-L39), the AES key and IV in [`crypto.go`](crypto.go#L20-L23), and the JWT secret in [`jwt.go`](jwt.go#L14). When the game updates and that build stops being accepted, bump them from a fresh IPA. The asset and data versions are not pinned. The client learns them from the sign-in.
 
 ## License
 

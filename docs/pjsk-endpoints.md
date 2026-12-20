@@ -1,6 +1,6 @@
 # Project SEKAI: Colorful Stage! (EN) game API endpoints
 
-Endpoints of the EN game API for the 6.1.5 build described in [pjsk-api.md](pjsk-api.md). Every request uses the encrypted [transport](pjsk-api.md#transport) and the [request headers](pjsk-api.md#request-headers) documented there. Unverified claims are marked **Unverified** where they appear.
+Endpoints of the EN game API for the build pinned in [`client.go`](../client.go#L22-L30), described in [pjsk-api.md](pjsk-api.md). Every request uses the encrypted [transport](pjsk-api.md#transport) and the [request headers](pjsk-api.md#request-headers) documented there. Unverified claims are marked **Unverified** where they appear.
 
 Paths are relative to the game-API host. There is no username or password: an account is a `userId` plus a server-issued `credential` secret, and the server mints both when an account registers through the API.
 
