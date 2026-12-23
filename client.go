@@ -22,8 +22,8 @@ const (
 	// appVersion and appHash pin the game build this library targets. The hash is baked into a given App Store binary,
 	// so it changes only with a new release, together with the endpoints, crypto, and Unity/device constants here.
 	// Bump them as one set per game update; they go in the X-App-Version / X-App-Hash headers.
-	appVersion = "6.1.6"
-	appHash    = "043437c7-7a98-400c-ae3d-9be091ef9bf3"
+	appVersion = "6.2.0"
+	appHash    = "513bc77d-9ae1-4335-8176-35db2d74523d"
 
 	// userAgent mimics the iOS CFNetwork agent for the real app bundle (CFBundleName "ColorfulStage", build 119) on
 	// the spoofed OS, so it matches the device identity below. CFNetwork 3896.200.61 / Darwin 27.2.0 are iOS 27.2.
