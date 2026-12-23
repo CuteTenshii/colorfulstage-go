@@ -54,7 +54,7 @@ These identify one App Store binary and change only with a new release, so the c
 | Header | Value | Source |
 |---|---|---|
 | `X-App-Version` | [`appVersion`](../client.go#L25) in `client.go` | `ClientConfig.ClientVersion`, the app version string |
-| `X-App-Hash` | [`appHash`](../client.go#L26) in `client.go` | Not a plaintext string in the IPA (`ClientAppHash` is set at runtime). Read it from a traffic capture, where it is the last path segment of the `game-version` request and the `X-App-Hash` header, or from a community tracker |
+| `X-App-Hash` | [`appHash`](../client.go#L26) in `client.go` | In the `production_ios` profile of `Data/resources.assets`, right after the version; [`cmd/app-hash`](../cmd/app-hash/main.go) reads it. It is also in a traffic capture, as the last path segment of the `game-version` request and the `X-App-Hash` header |
 | `X-Platform` | `iOS` | platform tag (`iOS` / `Android`) |
 | `X-Unity-Version` | `2022.3.62f2` | Unity runtime version, also in `Data/globalgamemanagers` |
 | `X-DeviceModel` | any plausible value | `SystemInfo.deviceModel` |
