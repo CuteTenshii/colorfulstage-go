@@ -82,6 +82,7 @@ client := colorfulstage.New(cfg, myRedisStore{})
 public := colorfulstage.New(colorfulstage.Config{}, nil)
 
 sys, err := public.GetSystem(ctx)       // maintenance state, every app build and its asset version
+current, err := sys.CurrentVersion()     // newest app build the server accepts
 news, err := public.GetInformation(ctx) // every in-game notice, including expired and scheduled ones
 ```
 

@@ -104,3 +104,55 @@ func TestGetSystemMaintenance(t *testing.T) {
 		t.Errorf("err = %v, want a *StatusError with status 503", err)
 	}
 }
+
+func TestCurrentVersion(t *testing.T) {
+	listed := func(version, status, profile string) AppVersion {
+		return AppVersion{AppVersion: version, AppVersionStatus: status, SystemProfile: profile}
+	}
+	tests := map[string]struct {
+		builds  []AppVersion
+		want    string
+		wantErr bool
+	}{
+		"compared as numbers in any order": {
+			builds: []AppVersion{
+				listed("2.10.0", "available", "production"),
+				listed("2.9.0", "available", "production"),
+			},
+			want: "2.10.0",
+		},
+		"skips unavailable builds": {
+			builds: []AppVersion{
+				listed("2.9.0", "available", "production"),
+				listed("3.0.0", "not_available", "production"),
+			},
+			want: "2.9.0",
+		},
+		"skips other environments": {
+			builds: []AppVersion{
+				listed("2.9.0", "available", "production"),
+				listed("3.0.0", "available", "staging"),
+			},
+			want: "2.9.0",
+		},
+		"none available": {
+			builds:  []AppVersion{listed("2.9.0", "not_available", "production")},
+			wantErr: true,
+		},
+		"malformed version": {
+			builds:  []AppVersion{listed("3.x", "available", "production")},
+			wantErr: true,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got, err := SystemResponse{Profile: "production", AppVersions: tt.builds}.CurrentVersion()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, want error: %t", err, tt.wantErr)
+			}
+			if got.AppVersion != tt.want {
+				t.Errorf("CurrentVersion = %q, want %q", got.AppVersion, tt.want)
+			}
+		})
+	}
+}
