@@ -109,6 +109,12 @@ go run github.com/CuteTenshii/colorfulstage-go/cmd/fetch -path "path/to/endpoint
 
 The client is pinned to one App Store build of the EN game: the app version, hash, Unity version and a spoofed device in [`client.go`](client.go#L22-L39), the AES key and IV in [`crypto.go`](crypto.go#L20-L23), and the JWT secret in [`jwt.go`](jwt.go#L14). When the game updates and that build stops being accepted, bump them from a fresh IPA. The asset and data versions are not pinned. The client learns them from the sign-in.
 
+`cmd/check-update` compares the pinned version with the current one on the game server. It needs no account:
+
+```sh
+go run github.com/CuteTenshii/colorfulstage-go/cmd/check-update
+```
+
 ## License
 
 [MIT](LICENSE).

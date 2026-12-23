@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `colorfulstage-go` is an unofficial Go client (single package `colorfulstage`, module
 `github.com/CuteTenshii/colorfulstage-go`) for the private game API of Project SEKAI: Colorful Stage! (EN),
 reverse-engineered from the iOS app. Using it against the real servers breaks SEGA's terms of service and can get
-the account banned. `cmd/create-account` and `cmd/fetch` hit the live production API, so never run them, or any code
-that reaches the real base URL, unless the user asks for it.
+the account banned. `cmd/create-account`, `cmd/fetch` and `cmd/check-update` hit the live production API, so never
+run them, or any code that reaches the real base URL, unless the user asks for it.
 
 ## Commands
 
